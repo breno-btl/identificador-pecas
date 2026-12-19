@@ -65,6 +65,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #phase.ok b{background:#fff;color:#1d7a4a}
 #phase.warn{background:#b45309ee}
 #recal{position:absolute;right:12px;top:calc(max(10px,env(safe-area-inset-top)) + 96px);min-height:36px;border-radius:999px;border:0;background:#fffffff0;color:#111;font-weight:700;font-size:13.5px;padding:0 12px;display:none}
+#status:not(:empty){background:#111c;border-radius:10px;padding:6px 10px;text-shadow:none}
 #status{position:absolute;left:12px;right:12px;top:calc(max(10px,env(safe-area-inset-top)) + 140px);color:#fff;font-size:14px;text-shadow:0 1px 3px #000;text-align:center}
 #sheet{position:absolute;left:0;right:0;bottom:0;background:#fffffff5;border-radius:18px 18px 0 0;padding:12px 14px max(12px,env(safe-area-inset-bottom));box-shadow:0 -4px 20px #0004}
 #best{display:flex;align-items:center;gap:10px;min-height:52px}
@@ -73,7 +74,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 #alts{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0}
 #alts.row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}#alts.row span{flex:0 0 auto}
 #alts span{font-size:13.5px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--card)}
-.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.btns{display:flex;gap:8px;margin-top:10px}
+.btns button{flex:1 1 0;min-width:0;padding:0 8px}
+#lockBtn{background:#1f5fd6;color:#fff;font-size:17px}#lockBtn:disabled{background:#9fb4dc}
+#rulerBtn,#undoPt{background:var(--card);border:1.5px solid var(--line)!important}
+#addPt{background:#111;color:#fff;font-size:18px}
 .btns button{min-height:50px;border-radius:12px;border:0;font-weight:800;font-size:16px}
 #freezeBtn{background:var(--red);color:#fff}
 #manBtn{background:var(--card);border:1.5px solid var(--line)!important}
@@ -130,13 +135,15 @@ a.guide{display:inline-flex;align-items:center;min-height:40px;color:var(--red);
   <h1>Identificador de peças e ferragens</h1>
   <p>Aponte a câmera para uma peça ou para as ferragens da cozinha G20170EM e veja, ao vivo, o que é cada uma pela medida.</p>
   <ol>
-    <li><b>Peças:</b> deite a peça num piso liso que contraste com ela e ponha uma folha A4 (ou um cartão de banco) encostada nela. Enquadre a folha primeiro; quando aparecer "Escala referenciada", afaste até caber a peça inteira.</li>
-    <li><b>Ferragens:</b> espalhe parafusos, cavilhas e pregos soltos, sem encostar uns nos outros, em cima de uma folha A4 branca. Segure o celular paralelo à folha, uns 25 a 30 cm acima, com a folha inteira na imagem.</li>
+    <li><b>Escala primeiro:</b> ponha uma folha A4 branca no chão, enquadre-a inteira e toque em <b>OK</b> quando o contorno azul estiver certinho nela.</li>
+    <li><b>Depois, mova à vontade:</b> o app segue o piso pela câmera, então a folha pode sair da imagem. Uma grade de 10 cm aparece colada no chão para você ver que a escala continua valendo.</li>
+    <li><b>Peças:</b> deite a peça no chão e enquadre-a inteira, ou use a <b>Régua</b>: mire um canto, toque em + Ponto, mire o outro.</li>
+    <li><b>Ferragens:</b> espalhe as ferragens soltas sobre a folha A4 e aproxime o celular o quanto quiser.</li>
   </ol>
   <div class="bar"><i id="loadBar"></i></div>
   <div id="loadTxt">Carregando o detector…</div>
   <div class="sbtns"><button id="startBtn" type="button" disabled>Identificar peças</button><button id="startHw" type="button" disabled>Identificar ferragens</button></div>
-  <small>Nada é enviado para a internet: a imagem é analisada no próprio celular. Primeira abertura baixa cerca de 10 MB; depois funciona até offline.</small>
+  <small>Piso com textura (madeira, rejunte, tapete) segura melhor a escala; piso liso de uma cor só pode fazer o app perder a referência. Nada é enviado para a internet: a imagem é analisada no próprio celular. Primeira abertura baixa cerca de 10 MB; depois funciona até offline.</small>
 </section>
 
 <section id="cam" aria-label="Câmera ao vivo">
@@ -155,7 +162,8 @@ a.guide{display:inline-flex;align-items:center;min-height:40px;color:var(--red);
   <div id="sheet">
     <div id="best"><span class="num" id="bestNum">?</span><div class="t" id="bestTxt">Procurando a peça…<small id="bestSub">Enquadre a peça e a folha A4</small></div></div>
     <div id="alts"></div>
-    <div class="btns"><button id="freezeBtn" type="button">Congelar e ver 3D</button><button id="manBtn" type="button">Marcar à mão</button></div>
+    <div class="btns"><button id="lockBtn" type="button" disabled>OK, travar a escala</button><button id="freezeBtn" type="button">Congelar e ver 3D</button><button id="rulerBtn" type="button">Régua</button><button id="manBtn" type="button">Marcar à mão</button></div>
+    <div class="btns" id="rulerRow" style="display:none"><button id="addPt" type="button">+ Ponto</button><button id="undoPt" type="button">Desfazer</button></div>
   </div>
 </section>
 
@@ -294,19 +302,19 @@ if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch
 const video=$('video'), ov=$('ov');
 const PW=640; // largura de processamento
 const proc=document.createElement('canvas'); const pctx=proc.getContext('2d',{willReadFrequently:true});
-let stream=null, running=false, lastT=0, det=null, hist=[];
+let stream=null, running=false, lastT=0, det=null, hist=[], smNow=null, curFr=null;
 async function startCam(m){
   setMode(m);
   try{
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
   }catch(e){ $('loadTxt').textContent='Sem acesso à câmera. Permita o uso da câmera para este site nas configurações do navegador e tente de novo.'; return; }
   video.srcObject=stream; await video.play().catch(()=>{});
-  $('start').style.display='none'; $('cam').style.display='block'; setPhase('ref'); running=true; requestAnimationFrame(loop);
+  $('start').style.display='none'; $('cam').style.display='block'; setPhase(REF[curRef()]?'ref':'free'); running=true; requestAnimationFrame(loop);
 }
 $('startBtn').onclick=()=>startCam('pecas'); $('startHw').onclick=()=>startCam('ferr');
 function stopCam(){ running=false; }
-function resumeCam(){ $('frz').style.display='none'; $('cam').style.display='block'; running=true; hist=[]; lastSheet=''; requestAnimationFrame(loop); }
-$('refSel').onchange=()=>setPhase('ref');
+function resumeCam(){ $('frz').style.display='none'; $('hfz').style.display='none'; $('cam').style.display='block'; running=true; hist=[]; lastSheet=''; lastHwSheet=''; TRK.failT=0; requestAnimationFrame(loop); }
+$('refSel').onchange=()=>setPhase(REF[curRef()]?'ref':'free');
 
 function quadInfo(img,W,H,q){ // cor média dentro do quadrilátero
   let r=0,g=0,b=0,n=0; for(let i=1;i<8;i++) for(let j=1;j<8;j++){ const u=i/8,v=j/8;
@@ -314,7 +322,14 @@ function quadInfo(img,W,H,q){ // cor média dentro do quadrilátero
     const xi=Math.max(0,Math.min(W-1,x|0)), yi=Math.max(0,Math.min(H-1,y|0)), k=(yi*W+xi)*4; r+=img[k]; g+=img[k+1]; b+=img[k+2]; n++; }
   r/=n; g/=n; b/=n; const br=(r+g+b)/3, sat=Math.max(r,g,b)-Math.min(r,g,b); return {br,sat,white:br-1.6*sat};
 }
+// contraste na borda: dentro x fora, logo junto de cada lado (risco do piso dá ~0, peça sobre o piso dá muito)
+function edgeContrast(img,W,H,q){ const c=q.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0]); const ds=[];
+  const at=(x,y)=>{ const xi=Math.max(0,Math.min(W-1,Math.round(x))), yi=Math.max(0,Math.min(H-1,Math.round(y))), k=(yi*W+xi)*4; return [img[k],img[k+1],img[k+2]]; };
+  for(let i=0;i<4;i++){ const a=q[i], b=q[(i+1)%4]; for(let k=1;k<8;k++){ const t=k/8, x=a[0]+(b[0]-a[0])*t, y=a[1]+(b[1]-a[1])*t; const dx=x-c[0], dy=y-c[1], L=Math.hypot(dx,dy)||1, o=Math.max(4,.06*L);
+    const u=at(x+dx/L*o,y+dy/L*o), v=at(x-dx/L*o,y-dy/L*o); ds.push(Math.abs(u[0]-v[0])+Math.abs(u[1]-v[1])+Math.abs(u[2]-v[2])); } }
+  ds.sort((x,y)=>x-y); return ds[ds.length>>1]; }
 function angleOK(q){ for(let i=0;i<4;i++){ const a=q[(i+3)%4],b=q[i],c=q[(i+1)%4]; const v1=[a[0]-b[0],a[1]-b[1]], v2=[c[0]-b[0],c[1]-b[1]]; const cs=(v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)); const ang=Math.acos(Math.max(-1,Math.min(1,cs)))*180/Math.PI; if(ang<50||ang>130) return false; } return true; }
+function touchesBorder(q,W,H,m){ m=m||4; return q.some(p=>p[0]<m||p[1]<m||p[0]>W-1-m||p[1]>H-1-m); } // cortado pela borda da imagem
 function inside(p,q){ let s=0; for(let i=0;i<4;i++){ const a=q[i],b=q[(i+1)%4]; const c=(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]); if(c!==0){ if(!s) s=Math.sign(c); else if(Math.sign(c)!==s) return false; } } return true; }
 // refina cada lado do quadrilátero procurando a borda real (maior gradiente) e ajusta uma reta
 function lum(d,W,H){ const g=new Float32Array(W*H); for(let i=0,k=0;i<W*H;i++,k+=4) g[i]=.299*d[k]+.587*d[k+1]+.114*d[k+2]; return g; }
@@ -333,10 +348,8 @@ function refineQuad(g,W,H,q,Rr){
     const t=((L2.x-L1.x)*L2.dy-(L2.y-L1.y)*L2.dx)/den; out.push([L1.x+L1.dx*t,L1.y+L1.dy*t]); }
   return out.every((p,i)=>Math.hypot(p[0]-q[i][0],p[1]-q[i][1])<Rr*3)?out:q;
 }
-function detect(){
-  const vw=video.videoWidth, vh=video.videoHeight; if(!vw) return null;
-  const W=PW, H=Math.round(PW*vh/vw); proc.width=W; proc.height=H; pctx.drawImage(video,0,0,W,H);
-  const id=pctx.getImageData(0,0,W,H);
+function detect(fr){
+  if(!fr) return null; const {W,H,vw,vh,id}=fr;
   const src=cv.matFromImageData(id), gray=new cv.Mat(), edges=new cv.Mat(), hier=new cv.Mat(), cnts=new cv.MatVector();
   cv.cvtColor(src,gray,cv.COLOR_RGBA2GRAY); cv.GaussianBlur(gray,gray,new cv.Size(3,3),0);
   cv.Canny(gray,edges,30,90); const k=cv.Mat.ones(3,3,cv.CV_8U); cv.dilate(edges,edges,k);
@@ -357,7 +370,7 @@ function detect(){
       for(let i=0;i<c2.size();i++){ const c=c2.get(i); const a=cv.contourArea(c);
         if(a>=minA&&a<W*H*.97){ const hull=new cv.Mat(); cv.convexHull(c,hull,false,true); const peri=cv.arcLength(hull,true); const ap=new cv.Mat(); cv.approxPolyDP(hull,ap,.02*peri,true);
           if(ap.rows===4){ const pts=[]; for(let j=0;j<4;j++) pts.push([ap.data32S[j*2],ap.data32S[j*2+1]]); const q=orderQuad(pts); const qa=cv.contourArea(ap);
-            if(a/qa>.85&&angleOK(q)) wq.push({q,area:qa,wb:true}); }
+            if(a/qa>.85&&angleOK(q)&&!touchesBorder(q,W,H)) wq.push({q,area:qa,wb:true}); }
           hull.delete(); ap.delete(); }
         c.delete(); } }
     wm.delete(); c2.delete(); h2.delete(); k5.delete(); }
@@ -365,7 +378,7 @@ function detect(){
   // remove duplicados (contorno interno e externo da mesma borda)
   quads.sort((x,y)=>y.area-x.area); const uq=[];
   quads.forEach(Q=>{ const c=Q.q.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0]); if(!uq.some(U=>{ const cu=U.q.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0]); return Math.hypot(c[0]-cu[0],c[1]-cu[1])<.04*Math.hypot(W,H)&&Q.area/U.area>.8; })) uq.push(Q); });
-  uq.forEach(Q=>{ Object.assign(Q,quadInfo(id.data,W,H,Q.q)); const s=sides(Q.q); Q.ratio=Math.max(s[0]+s[2],s[1]+s[3])/Math.min(s[0]+s[2],s[1]+s[3]); });
+  uq.forEach(Q=>{ Q.edge=edgeContrast(id.data,W,H,Q.q); Object.assign(Q,quadInfo(id.data,W,H,Q.q)); const s=sides(Q.q); Q.ratio=Math.max(s[0]+s[2],s[1]+s[3])/Math.min(s[0]+s[2],s[1]+s[3]); });
   const refKey=curRef(); let rf=null;
   if(REF[refKey]){ const tr=Math.max(...REF[refKey])/Math.min(...REF[refKey]); const okR=Q=>Q.ratio>tr*.72&&Q.ratio<tr*1.35&&Q.white>110;
     wq.forEach(Q=>{ Object.assign(Q,quadInfo(id.data,W,H,Q.q)); const s=sides(Q.q); Q.ratio=Math.max(s[0]+s[2],s[1]+s[3])/Math.min(s[0]+s[2],s[1]+s[3]); });
@@ -374,6 +387,7 @@ function detect(){
   const ctr=q=>q.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0]);
   const same=(A,B)=>{ const a=ctr(A.q), b=ctr(B.q); return Math.hypot(a[0]-b[0],a[1]-b[1])<.05*Math.hypot(W,H)&&Math.min(A.area,B.area)/Math.max(A.area,B.area)>.7; };
   const gl=lum(id.data,W,H);
+  if(rf&&touchesBorder(rf.q,W,H)) rf=null;
   const cand=uq.filter(Q=>Q!==rf&&!(rf&&(same(Q,rf)||Q.q.every(p=>inside(p,rf.q)))));
   if(rf) rf={...rf,q:refineQuad(gl,W,H,rf.q,5)};
   return {W,H,vw,vh,rf,cand,gl,pc:null};
@@ -390,76 +404,230 @@ function choosePiece(det,refKey){
   return pc?{...pc,q:refineQuad(gl,W,H,pc.q,5)}:null;
 }
 function median(a){ const s=[...a].sort((x,y)=>x-y); return s[s.length>>1]; }
-// etapas: 'ref' = procurando a referência; 'piece' = escala travada, procurando a peça
-let phase='ref', refHits=0, lastRefT=0, refLost=false;
+// etapas: 'ref' = mostrando a referência até o OK; 'track' = escala travada, seguindo o piso; 'free' = sem referência (só proporção)
+let phase='ref', refHits=0, phaseMsg='';
 const REFNAME={a4:'folha A4',cartao:'cartão'};
-function setPhase(p){ phase=p; refHits=0; hist=[]; lastSheet=''; refLost=false; phaseUI(); }
+function setPhase(p,msg){ phase=p; refHits=0; hist=[]; smNow=null; lastSheet=''; lastHwSheet=''; hwRes=null; phaseMsg=msg||''; if(p!=='track'){ trkStop(); rulerOff(); } phaseUI(); }
+function lockable(){ return !!REFF.q&&performance.now()-REFF.t<900&&refHits>=2; }
 function phaseUI(){
-  const k=curRef(), el=$('phase'); el.className='';
-  if(!REF[k]){ el.innerHTML='<b>!</b><span>Sem referência: só a proporção da peça</span>'; el.className='warn'; $('recal').style.display='none'; return; }
-  if(phase==='ref'){ el.innerHTML=`<b>1</b><span>Mostre a ${REFNAME[k]} inteira${refHits?' · '+'●'.repeat(Math.min(refHits,5)):''}</span>`; $('recal').style.display='none'; }
-  else if(refLost){ el.className='warn'; el.innerHTML=`<b>!</b><span>Mantenha a ${REFNAME[k]} na imagem</span>`; $('recal').style.display='block'; }
-  else { el.className='ok'; el.innerHTML=mode==='ferr'?'<b>✓</b><span>Escala ok · ponha as ferragens na folha</span>':`<b>✓</b><span>Escala referenciada · ${REFNAME[k]}</span>`; $('recal').style.display='block'; }
+  const k=curRef(), el=$('phase'), inRef=phase==='ref'; el.className='';
+  $('lockBtn').style.display=inRef?'':'none'; $('lockBtn').disabled=!lockable();
+  $('freezeBtn').style.display=inRef?'none':''; $('manBtn').style.display=inRef||mode==='ferr'||RUL.on?'none':'';
+  $('rulerBtn').style.display=phase==='track'&&mode==='pecas'?'':'none'; $('recal').style.display=phase==='track'?'block':'none';
+  if(phase==='free'){ el.className='warn'; el.innerHTML='<b>!</b><span>Sem referência: só a proporção da peça</span>'; return; }
+  if(inRef){ const ok=lockable(); if(phaseMsg&&!ok) el.className='warn';
+    el.innerHTML=ok?`<b>1</b><span>Achei a ${REFNAME[k]} · confira e toque em OK</span>`:`<b>1</b><span>${phaseMsg?esc(phaseMsg)+' ':''}Enquadre a ${REFNAME[k]} inteira</span>`; return; }
+  const seen=performance.now()-TRK.snapT<700; let d='pode mover o celular';
+  if(seen) d='folha à vista'; else if(TRK.G&&curFr){ const c=hp(TRK.G,curFr.W/2,curFr.H/2), C=canon(); if(c){ const m=Math.hypot(c[0]-C[2][0]/2,c[1]-C[2][1]/2)/1000; d=m<.35?'perto da folha':m.toFixed(1).replace('.',',')+' m da folha'; } }
+  const h=`<b>✓</b><span>Escala travada · ${d}</span>`; el.className='ok'; if(el.innerHTML!==h) el.innerHTML=h;
 }
 $('recal').onclick=()=>setPhase('ref');
+$('lockBtn').onclick=()=>{ if(!lockable()) return; const G=quadToG(REFF.q); if(!G) return; trkStart(REFF.gray,normH(G,REFF.W/2,REFF.H/2),REFF.W,REFF.H); setPhase('track'); if(navigator.vibrate) try{ navigator.vibrate(80); }catch(e){} };
+
+/* ---------- rastreio do piso: TRK.G leva px do quadro de processamento para mm no plano da folha ---------- */
+// origem no canto da folha, lado maior no eixo x; a folha pode sair da imagem depois do OK
+const TRK={on:false,G:null,Gk:null,H:null,F:null,prev:null,kfP:null,curP:null,n0:0,inl:0,failT:0,lastT:0,W:0,H0:0,snap:0,snapT:0};
+const REFF={q:null,gray:null,t:0,W:0,H:0};
+let emptyMat=null;
+function inv3(m){ const [a,b,c,d,e,f,g,h,i]=m; const A=e*i-f*h, B=f*g-d*i, C=d*h-e*g, D=a*A+b*B+c*C; if(!isFinite(D)||Math.abs(D)<1e-15) return null;
+  return [A/D,(c*h-b*i)/D,(b*f-c*e)/D, B/D,(a*i-c*g)/D,(c*d-a*f)/D, C/D,(b*g-a*h)/D,(a*e-b*d)/D]; }
+function mul3(m,n){ const r=new Array(9); for(let i=0;i<3;i++) for(let j=0;j<3;j++) r[i*3+j]=m[i*3]*n[j]+m[i*3+1]*n[3+j]+m[i*3+2]*n[6+j]; return r; }
+function hp(M,x,y){ const w=M[6]*x+M[7]*y+M[8]; if(!(w>1e-9)) return null; return [(M[0]*x+M[1]*y+M[2])/w,(M[3]*x+M[4]*y+M[5])/w]; }
+function normH(M,x,y){ const w=M[6]*x+M[7]*y+M[8]; if(!w) return M; const s=1/w; return M.map(v=>v*s); } // w = 1 no ponto (x,y), que está na frente da câmera
+function canon(){ const R=REF[curRef()]||REF.a4; const L=Math.max(...R), S=Math.min(...R); return [[0,0],[L,0],[L,S],[0,S]]; }
+function quadToG(q){ const oq=orderQuad(q), s=sides(oq), C=canon(); const lf=(s[0]+s[2])>=(s[1]+s[3]); return homography(oq,lf?C:[C[3],C[0],C[1],C[2]]); }
+function keepRef(q,gray,fr,t){ if(!REFF.gray) REFF.gray=new cv.Mat(); gray.copyTo(REFF.gray); REFF.q=q; REFF.t=t; REFF.W=fr.W; REFF.H=fr.H; }
+function trkStart(gray,G,W,H){ trkStop(); TRK.F=[1,0,0,0,1,0,0,0,1]; TRK.on=true; TRK.failT=0; TRK.W=W; TRK.H0=H; trkKey(gray,G); }
+function trkStop(){ TRK.on=false; if(TRK.prev){ TRK.prev.delete(); TRK.prev=null; } TRK.kfP=TRK.curP=null; TRK.G=null; }
+function trkKey(gray,G){ // novo quadro-chave: pontos novos, G atual vira a base
+  if(!emptyMat) emptyMat=new cv.Mat();
+  const c=new cv.Mat(); cv.goodFeaturesToTrack(gray,c,300,.004,8,emptyMat,5,false,.04);
+  TRK.kfP=Float32Array.from(c.data32F); c.delete(); TRK.curP=TRK.kfP.slice(); TRK.n0=TRK.kfP.length/2; TRK.inl=TRK.n0;
+  TRK.Gk=G.slice(); TRK.G=G.slice(); TRK.H=[1,0,0,0,1,0,0,0,1]; if(!TRK.F) TRK.F=[1,0,0,0,1,0,0,0,1];
+  if(TRK.prev) TRK.prev.delete(); TRK.prev=gray.clone();
+}
+function mmPerPx(G,W,H){ const a=hp(G,W/2,H/2), b=hp(G,W/2+20,H/2); return a&&b?Math.hypot(b[0]-a[0],b[1]-a[1])/20:NaN; }
+function trkStep(gray){
+  const n=TRK.curP?TRK.curP.length/2:0; if(n<8||!TRK.prev) return false;
+  // previsão: o quadro anterior é deformado pelo último movimento, assim o LK só corrige um resto pequeno (sem viés de escala ao aproximar/afastar)
+  const F=TRK.F, q=new Array(2*n); for(let i=0;i<n;i++){ const p=hp(F,TRK.curP[2*i],TRK.curP[2*i+1])||[TRK.curP[2*i],TRK.curP[2*i+1]]; q[2*i]=p[0]; q[2*i+1]=p[1]; }
+  const pw=new cv.Mat(), Fm=cv.matFromArray(3,3,cv.CV_64F,F); cv.warpPerspective(TRK.prev,pw,Fm,new cv.Size(gray.cols,gray.rows),cv.INTER_LINEAR,cv.BORDER_CONSTANT,new cv.Scalar(0)); Fm.delete();
+  const p0=cv.matFromArray(n,1,cv.CV_32FC2,q), p1=new cv.Mat(), st=new cv.Mat(), er=new cv.Mat(), pb=new cv.Mat(), st2=new cv.Mat(), er2=new cv.Mat();
+  const win=new cv.Size(21,21), crit=new cv.TermCriteria((cv.TERM_CRITERIA_EPS||2)|(cv.TERM_CRITERIA_COUNT||1),20,.03);
+  let ok=false;
+  try{
+    cv.calcOpticalFlowPyrLK(pw,gray,p0,p1,st,er,win,3,crit);
+    cv.calcOpticalFlowPyrLK(gray,pw,p1,pb,st2,er2,win,3,crit); // ida e volta: descarta pontos que não voltam ao lugar
+    const a=[],b=[], P1=p1.data32F, PB=pb.data32F;
+    for(let i=0;i<n;i++){ if(!st.data[i]||!st2.data[i]) continue; if(Math.hypot(PB[2*i]-q[2*i],PB[2*i+1]-q[2*i+1])>2) continue; a.push(TRK.kfP[2*i],TRK.kfP[2*i+1]); b.push(P1[2*i],P1[2*i+1]); }
+    const m=a.length/2;
+    if(m>=12){ const A=cv.matFromArray(m,1,cv.CV_32FC2,a), B=cv.matFromArray(m,1,cv.CV_32FC2,b), mk=new cv.Mat(); const Hm=cv.findHomography(A,B,cv.RANSAC,2.5,mk);
+      if(!Hm.empty()){ const H=Array.from(Hm.data64F); const ka=[],kb=[]; for(let i=0;i<m;i++) if(mk.data[i]){ ka.push(a[2*i],a[2*i+1]); kb.push(b[2*i],b[2*i+1]); }
+        const Hi=inv3(H), Hpi=inv3(TRK.H);
+        if(ka.length/2>=10&&Hi&&Hpi){ const G=normH(mul3(TRK.Gk,Hi),gray.cols/2,gray.rows/2); const s0=mmPerPx(TRK.G,gray.cols,gray.rows), s1=mmPerPx(G,gray.cols,gray.rows);
+          if(isFinite(s1)&&s1>.02&&s1<30&&(!isFinite(s0)||(s1/s0>.6&&s1/s0<1.66))){ TRK.F=mul3(H,Hpi); TRK.G=G; TRK.H=H; TRK.kfP=Float32Array.from(ka); TRK.curP=Float32Array.from(kb); TRK.inl=ka.length/2; ok=true; } } }
+      A.delete(); B.delete(); mk.delete(); Hm.delete(); }
+  }catch(e){ console.warn(e); }
+  [pw,p0,p1,st,er,pb,st2,er2].forEach(x=>x.delete());
+  if(ok){ // pontos ficando poucos ou juntos num canto: quadro-chave novo
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(let i=0;i<TRK.curP.length;i+=2){ const x=TRK.curP[i], y=TRK.curP[i+1]; if(x<x0) x0=x; if(x>x1) x1=x; if(y<y0) y0=y; if(y>y1) y1=y; }
+    const cov=(x1-x0)*(y1-y0)/(gray.cols*gray.rows);
+    if(TRK.inl<Math.max(40,TRK.n0*.6)||cov<.55) trkKey(gray,TRK.G); else { TRK.prev.delete(); TRK.prev=gray.clone(); } }
+  return ok;
+}
+// com a folha de novo na imagem, corrige o desvio acumulado (mesma folha, mesma orientação)
+function trkSnap(q,fr){
+  if(!TRK.on||!TRK.G) return; const oq=orderQuad(q), C=canon(), L=C[1][0];
+  const P=oq.map(p=>hp(TRK.G,p[0],p[1])); if(P.some(p=>!p)) return;
+  let best=null; for(let r=0;r<4;r++){ let e=0; for(let i=0;i<4;i++){ const p=P[(i+r)%4]; e=Math.max(e,Math.hypot(p[0]-C[i][0],p[1]-C[i][1])); } if(!best||e<best.e) best={r,e}; }
+  if(best.e>.05*L) return; // longe demais do esperado: não é a folha inteira (ou é outra coisa branca)
+  const Gn=homography([0,1,2,3].map(i=>oq[(i+best.r)%4]),C); if(!Gn) return;
+  const G=normH(Gn,fr.W/2,fr.H/2); TRK.G=G; TRK.Gk=mul3(G,TRK.H); TRK.snap=best.e; TRK.snapT=performance.now();
+}
+function measureG(q,G){ const m=orderQuad(q).map(p=>hp(G,p[0],p[1])); if(m.some(p=>!p)) return null; const s=sides(m), a=(s[0]+s[2])/2, b=(s[1]+s[3])/2; if(!(a>0&&b>0&&isFinite(a+b))) return null; return {kind:'abs',a:Math.min(a,b),b:Math.max(a,b)}; }
+function polyArea(q){ let s=0; for(let i=0;i<q.length;i++){ const a=q[i], b=q[(i+1)%q.length]; s+=a[0]*b[1]-a[1]*b[0]; } return Math.abs(s)/2; }
+function sameQ(A,B,W,H){ const ca=A.reduce((s,p)=>[s[0]+p[0]/4,s[1]+p[1]/4],[0,0]), cb=B.reduce((s,p)=>[s[0]+p[0]/4,s[1]+p[1]/4],[0,0]); const aa=polyArea(A), ab=polyArea(B); return Math.hypot(ca[0]-cb[0],ca[1]-cb[1])<.05*Math.hypot(W,H)&&Math.min(aa,ab)/Math.max(aa,ab)>.7; }
+function sheetPx(G,W,H){ const c=hp(G,W/2,H/2), Gi=inv3(G); if(!c||!Gi) return null; const N=normH(Gi,c[0],c[1]); const q=canon().map(p=>hp(N,p[0],p[1])); return q.every(Boolean)?q:null; }
+function choosePieceG(det){
+  const G=TRK.G; if(!G||!det) return null; const {W,H,gl}=det; const sq=sheetPx(G,W,H); let best=null;
+  det.cand.forEach(Q=>{ if(touchesBorder(Q.q,W,H,8)||Q.edge<30) return; if(sq&&(sameQ(Q.q,sq,W,H)||Q.q.every(p=>inside(p,sq)))) return; const m=measureG(Q.q,G); if(!m||m.a<30||m.b>2100) return;
+    const top=rank(m,'foto')[0]; const sc=top?top.s:0; if(!best||sc>best.sc+1e-4||(Math.abs(sc-best.sc)<=1e-4&&Q.area>best.Q.area)) best={Q,sc}; });
+  return best?{...best.Q,q:refineQuad(gl,W,H,best.Q.q,5),match:best.sc}:null;
+}
+
+/* ---------- laço da câmera ---------- */
+function grab(){ const vw=video.videoWidth, vh=video.videoHeight; if(!vw) return null; const W=PW, H=Math.round(PW*vh/vw); if(proc.width!==W||proc.height!==H){ proc.width=W; proc.height=H; } pctx.drawImage(video,0,0,W,H); return {id:pctx.getImageData(0,0,W,H),W,H,vw,vh}; }
+function grayOf(fr){ const s=cv.matFromImageData(fr.id), g=new cv.Mat(); cv.cvtColor(s,g,cv.COLOR_RGBA2GRAY); s.delete(); return g; }
 function loop(t){
   if(!running) return; requestAnimationFrame(loop);
   const cw=ov.clientWidth, ch=ov.clientHeight, dpr=Math.min(devicePixelRatio||1,2);
   if(ov.width!==Math.round(cw*dpr)){ ov.width=Math.round(cw*dpr); ov.height=Math.round(ch*dpr); }
-  if(!cvReady||t-lastT<110) return; lastT=t;
-  try{ det=detect(); }catch(e){ det=null; }
-  const refKey=curRef();
-  if(REF[refKey]&&phase==='ref'){
-    if(det&&det.rf){ refHits++; lastRefT=t; } else refHits=Math.max(0,refHits-1);
-    if(refHits>=5){ setPhase('piece'); lastRefT=t; if(navigator.vibrate) try{ navigator.vibrate(80); }catch(e){} }
-    else phaseUI();
-    if(mode==='ferr'){ drawOverlayHw(det,dpr); updateSheetHw(det); } else { drawOverlay(det,null,dpr); updateSheet(det,null,refKey); } return;
-  }
-  if(REF[refKey]){ if(det&&det.rf){ lastRefT=t; if(refLost){ refLost=false; phaseUI(); } } else if(t-lastRefT>1500&&!refLost){ refLost=true; phaseUI(); } }
-  if(mode==='ferr'){ if(t-hwLastT>280){ hwLastT=t; try{ hwRes=hwDetect(det); window.__hw=hwRes; window.__hwWarp=hwWarp; window.__det=det; }catch(e){ hwRes=null; console.warn(e); } } drawOverlayHw(det,dpr); updateSheetHw(det); return; }
-  if(det) det.pc=choosePiece(det,refKey);
-  let m=null;
-  if(det&&det.pc){ m=measureQuads(det.pc.q,det.rf&&det.rf.q,refKey); if(m){ hist.push(m); if(hist.length>7) hist.shift(); } }
-  else if(hist.length) hist.shift();
-  // medida estável = mediana das últimas leituras do mesmo tipo
-  let sm=null; const same=hist.filter(h=>m&&h.kind===m.kind);
-  if(same.length>=3) sm=m.kind==='abs'?{kind:'abs',a:median(same.map(h=>h.a)),b:median(same.map(h=>h.b))}:{kind:'ratio',r:median(same.map(h=>h.r))};
-  drawOverlay(det,sm,dpr);
-  updateSheet(det,sm,refKey);
+  if(!cvReady) return;
+  const tracking=phase==='track', due=t-lastT>=110;
+  if(!due&&(!tracking||t-TRK.lastT<30)) return;
+  const fr=grab(); if(!fr) return; curFr=fr; TRK.lastT=t;
+  let gray=null;
+  try{
+    if(tracking){ gray=grayOf(fr); if(trkStep(gray)) TRK.failT=0; else if(!TRK.failT) TRK.failT=t; else if(t-TRK.failT>1000){ setPhase('ref','Perdi a referência.'); if(navigator.vibrate) try{ navigator.vibrate([60,60,60]); }catch(e){} return; } }
+    if(due){ lastT=t; try{ det=detect(fr); }catch(e){ det=null; }
+      const refKey=curRef();
+      if(phase==='ref'){ if(det&&det.rf){ refHits=Math.min(9,refHits+1); if(!gray) gray=grayOf(fr); keepRef(det.rf.q,gray,fr,t); } else refHits=Math.max(0,refHits-1); phaseUI(); }
+      if(phase==='track'){ if(det&&det.rf&&!TRK.failT) trkSnap(det.rf.q,fr); phaseUI(); }
+      if(mode==='pecas') measureTick(refKey);
+      else if(phase==='track'&&t-hwLastT>280){ hwLastT=t; try{ hwRes=hwDetect(fr); window.__hw=hwRes; }catch(e){ hwRes=null; console.warn(e); } }
+      if(mode==='ferr') updateSheetHw(); else updateSheet(refKey);
+    } else if(RUL.on&&mode==='pecas') rulerSheet();
+  } finally { if(gray) gray.delete(); }
+  if(mode==='ferr') drawOverlayHw(fr,dpr); else drawOverlay(fr,dpr);
 }
-function toScreen(det,p,dpr){ const cw=ov.width, ch=ov.height; const sx=det.vw/det.W; const s=Math.max(cw/det.vw,ch/det.vh); const ox=(cw-det.vw*s)/2, oy=(ch-det.vh*s)/2; return [p[0]*sx*s+ox,p[1]*sx*s+oy]; }
-function drawOverlay(det,sm,dpr){
-  const g=ov.getContext('2d'); g.clearRect(0,0,ov.width,ov.height); if(!det) return;
-  const poly=(q,col,w,fill)=>{ const P=q.map(p=>toScreen(det,p,dpr)); g.beginPath(); P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.closePath(); if(fill){ g.fillStyle=fill; g.fill(); } g.lineWidth=w*dpr; g.strokeStyle=col; g.stroke(); return P; };
-  if(det.rf){ const P=poly(det.rf.q,'#1f5fd6',3,'#1f5fd633'); const k=curRef(); const lab=(phase==='piece'?'✓ ':'')+(k==='a4'?'A4':'Cartão');
-    const cx=P.reduce((a,p)=>a+p[0]/4,0), cy=P.reduce((a,p)=>a+p[1]/4,0); g.font=`800 ${15*dpr}px -apple-system,Segoe UI,Roboto,sans-serif`; const w=g.measureText(lab).width+16*dpr;
-    g.fillStyle=phase==='piece'?'#1d7a4aee':'#1f5fd6ee'; g.beginPath(); g.roundRect?g.roundRect(cx-w/2,cy-14*dpr,w,28*dpr,8*dpr):g.rect(cx-w/2,cy-14*dpr,w,28*dpr); g.fill(); g.fillStyle='#fff'; g.textAlign='center'; g.fillText(lab,cx,cy+5*dpr); g.textAlign='start'; }
-  if(phase==='ref'&&REF[curRef()]) return;
-  if(det.pc){ const P=poly(det.pc.q,'#e2231a',4,'#e2231a22');
-    const best=sm&&rank(sm,'foto')[0];
-    const cx=P.reduce((a,p)=>a+p[0]/4,0), cy=P.reduce((a,p)=>a+p[1]/4,0);
-    const txt=best?`${best.n} · ${PN[best.n][0]}`:(sm?'':'medindo…'); const sub=sm?(sm.kind==='abs'?`${fmt(sm.a)} × ${fmt(sm.b)} mm`:`proporção 1 : ${sm.r.toFixed(2).replace('.',',')}`):'';
-    g.font=`800 ${17*dpr}px -apple-system,Segoe UI,Roboto,sans-serif`; const w1=g.measureText(txt).width; g.font=`600 ${14*dpr}px -apple-system,Segoe UI,Roboto,sans-serif`; const w2=g.measureText(sub).width;
-    const bw=Math.max(w1,w2)+20*dpr, bh=(sub?50:30)*dpr; let bx=Math.max(6*dpr,Math.min(ov.width-bw-6*dpr,cx-bw/2)), by=Math.max(90*dpr,Math.min(ov.height*.62,cy-bh/2));
-    if(txt||sub){ g.fillStyle='#e2231aee'; g.beginPath(); g.roundRect?g.roundRect(bx,by,bw,bh,10*dpr):g.rect(bx,by,bw,bh); g.fill(); g.fillStyle='#fff';
-      g.font=`800 ${17*dpr}px -apple-system,Segoe UI,Roboto,sans-serif`; g.fillText(txt,bx+10*dpr,by+21*dpr); if(sub){ g.font=`600 ${14*dpr}px -apple-system,Segoe UI,Roboto,sans-serif`; g.fillText(sub,bx+10*dpr,by+40*dpr); } }
-  }
+window.__dbg=()=>({phase,inl:TRK.inl,n0:TRK.n0,sm:smNow,G:TRK.G,snap:TRK.snap,fail:TRK.failT,pc:det&&det.pc?det.pc.q:null,W:curFr&&curFr.W,H:curFr&&curFr.H,best:$('bestTxt').innerText,ph:$('phase').innerText,st:$('status').innerText,hw:hwRes?hwRes.items.map(it=>[it.cls.list[0].k,+it.L.toFixed(1)]):null,cut:hwRes?hwRes.cut:0});
+function measureTick(refKey){
+  smNow=null; if(!det){ if(hist.length) hist.shift(); return; }
+  let m=null;
+  if(phase==='track'&&TRK.G){ det.pc=choosePieceG(det); if(det.pc){ m=measureG(det.pc.q,TRK.G); det.pc.mm=orderQuad(det.pc.q).map(p=>hp(TRK.G,p[0],p[1])); } }
+  else if(phase==='free'){ det.pc=choosePiece(det,refKey); if(det.pc) m=measureQuads(det.pc.q,null,refKey); }
+  else det.pc=null;
+  if(m){ hist.push(m); if(hist.length>7) hist.shift(); } else if(hist.length) hist.shift();
+  const same=hist.filter(h=>m&&h.kind===m.kind);
+  if(same.length>=3) smNow=m.kind==='abs'?{kind:'abs',a:median(same.map(h=>h.a)),b:median(same.map(h=>h.b))}:{kind:'ratio',r:median(same.map(h=>h.r))};
+}
+function toScreen(o,p){ const cw=ov.width, ch=ov.height; const sx=o.vw/o.W; const s=Math.max(cw/o.vw,ch/o.vh); const ox=(cw-o.vw*s)/2, oy=(ch-o.vh*s)/2; return [p[0]*sx*s+ox,p[1]*sx*s+oy]; }
+function fromScreen(o,X,Y){ const cw=ov.width, ch=ov.height; const sx=o.vw/o.W; const s=Math.max(cw/o.vw,ch/o.vh); const ox=(cw-o.vw*s)/2, oy=(ch-o.vh*s)/2; return [(X-ox)/(s*sx),(Y-oy)/(s*sx)]; }
+const FONT='-apple-system,Segoe UI,Roboto,sans-serif';
+function pill(g,txt,cx,cy,bg,dpr,size){ size=size||15; g.font=`800 ${size*dpr}px ${FONT}`; const w=g.measureText(txt).width+16*dpr, h=(size+13)*dpr; g.fillStyle=bg; g.beginPath(); g.roundRect?g.roundRect(cx-w/2,cy-h/2,w,h,8*dpr):g.rect(cx-w/2,cy-h/2,w,h); g.fill(); g.fillStyle='#fff'; g.textAlign='center'; g.fillText(txt,cx,cy+size*.35*dpr); g.textAlign='start'; }
+function drawRefQuad(g,fr,dpr){
+  if(!det||!det.rf) return; const P=det.rf.q.map(p=>toScreen(fr,p)); const ok=lockable();
+  g.beginPath(); P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.closePath(); g.fillStyle=ok?'#1f5fd640':'#1f5fd622'; g.fill(); g.lineWidth=(ok?4:3)*dpr; g.strokeStyle='#1f5fd6'; g.stroke();
+  P.forEach(p=>{ g.beginPath(); g.arc(p[0],p[1],6*dpr,0,7); g.fillStyle='#fff'; g.fill(); g.lineWidth=3*dpr; g.stroke(); });
+  const cx=P.reduce((a,p)=>a+p[0]/4,0), cy=P.reduce((a,p)=>a+p[1]/4,0); pill(g,curRef()==='a4'?'Folha A4':'Cartão',cx,cy,'#1f5fd6ee',dpr);
+}
+// grade de 10 cm colada no piso + contorno da folha + pontos que o rastreio está seguindo
+function drawTrack(g,fr,dpr){
+  const G=TRK.G; if(!G) return null; const c=hp(G,fr.W/2,fr.H/2), Gr=inv3(G); if(!c||!Gr) return null; const Gi=normH(Gr,c[0],c[1]);
+  const P=(x,y)=>{ const p=hp(Gi,x,y); return p?toScreen(fr,p):null; };
+  const cs=[[0,0],[fr.W,0],[fr.W,fr.H],[0,fr.H]].map(p=>hp(G,p[0],p[1])).filter(p=>p&&Math.abs(p[0]-c[0])<4000&&Math.abs(p[1]-c[1])<4000);
+  let x0=c[0]-2500,x1=c[0]+2500,y0=c[1]-2500,y1=c[1]+2500;
+  if(cs.length===4){ x0=Math.min(...cs.map(p=>p[0]))-50; x1=Math.max(...cs.map(p=>p[0]))+50; y0=Math.min(...cs.map(p=>p[1]))-50; y1=Math.max(...cs.map(p=>p[1]))+50; }
+  const step=Math.max(x1-x0,y1-y0)>3000?200:100;
+  const seg=(ax,ay,bx,by)=>{ const wa=Gi[6]*ax+Gi[7]*ay+Gi[8], wb=Gi[6]*bx+Gi[7]*by+Gi[8], e=.02; if(wa<=e&&wb<=e) return;
+    if(wa<=e){ const t=(e-wa)/(wb-wa); ax+=(bx-ax)*t; ay+=(by-ay)*t; } else if(wb<=e){ const t=(e-wb)/(wa-wb); bx+=(ax-bx)*t; by+=(ay-by)*t; }
+    const A=P(ax,ay), B=P(bx,by); if(A&&B){ g.moveTo(A[0],A[1]); g.lineTo(B[0],B[1]); } };
+  g.beginPath(); for(let x=Math.ceil(x0/step)*step;x<=x1;x+=step) seg(x,y0,x,y1); for(let y=Math.ceil(y0/step)*step;y<=y1;y+=step) seg(x0,y,x1,y);
+  g.lineWidth=1.2*dpr; g.strokeStyle='rgba(255,255,255,.33)'; g.stroke();
+  const sp=canon().map(p=>P(p[0],p[1]));
+  if(sp.every(Boolean)){ g.beginPath(); sp.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.closePath(); g.fillStyle='#1d7a4a26'; g.fill(); g.lineWidth=3*dpr; g.strokeStyle='#1d7a4a'; g.stroke(); }
+  if(TRK.curP){ g.fillStyle='rgba(130,255,180,.85)'; for(let i=0;i<TRK.curP.length;i+=2){ const p=toScreen(fr,[TRK.curP[i],TRK.curP[i+1]]); g.fillRect(p[0]-1.5*dpr,p[1]-1.5*dpr,3*dpr,3*dpr); } }
+  return P;
+}
+function drawOverlay(fr,dpr){
+  const g=ov.getContext('2d'); g.clearRect(0,0,ov.width,ov.height); if(!fr) return;
+  if(phase==='ref'){ drawRefQuad(g,fr,dpr); return; }
+  const P=phase==='track'?drawTrack(g,fr,dpr):null;
+  if(RUL.on){ if(P) drawRuler(g,fr,dpr,P); return; }
+  let S=null;
+  if(phase==='track'&&P&&det&&det.pc&&det.pc.mm){ S=det.pc.mm.map(p=>p&&P(p[0],p[1])); if(S.some(p=>!p)) S=null; }
+  else if(phase==='free'&&det&&det.pc) S=det.pc.q.map(p=>toScreen(fr,p));
+  if(!S) return;
+  g.beginPath(); S.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.closePath(); g.fillStyle='#e2231a22'; g.fill(); g.lineWidth=4*dpr; g.strokeStyle='#e2231a'; g.stroke();
+  const sm=smNow, best=sm&&rank(sm,'foto')[0];
+  const cx=S.reduce((a,p)=>a+p[0]/4,0), cy=S.reduce((a,p)=>a+p[1]/4,0);
+  const txt=best?`${best.n} · ${PN[best.n][0]}`:(sm?'':'medindo…'); const sub=sm?(sm.kind==='abs'?`${fmt(sm.a)} × ${fmt(sm.b)} mm`:`proporção 1 : ${sm.r.toFixed(2).replace('.',',')}`):'';
+  g.font=`800 ${17*dpr}px ${FONT}`; const w1=g.measureText(txt).width; g.font=`600 ${14*dpr}px ${FONT}`; const w2=g.measureText(sub).width;
+  const bw=Math.max(w1,w2)+20*dpr, bh=(sub?50:30)*dpr; const bx=Math.max(6*dpr,Math.min(ov.width-bw-6*dpr,cx-bw/2)), by=Math.max(90*dpr,Math.min(ov.height*.62,cy-bh/2));
+  if(txt||sub){ g.fillStyle='#e2231aee'; g.beginPath(); g.roundRect?g.roundRect(bx,by,bw,bh,10*dpr):g.rect(bx,by,bw,bh); g.fill(); g.fillStyle='#fff';
+    g.font=`800 ${17*dpr}px ${FONT}`; g.fillText(txt,bx+10*dpr,by+21*dpr); if(sub){ g.font=`600 ${14*dpr}px ${FONT}`; g.fillText(sub,bx+10*dpr,by+40*dpr); } }
 }
 let lastSheet='';
-function updateSheet(det,sm,refKey){
-  if(REF[refKey]&&phase==='ref'){ $('status').textContent=det&&det.rf?'Achei! Segure firme…':''; if(lastSheet!=='ref'){ lastSheet='ref'; $('bestNum').textContent='1'; $('bestTxt').innerHTML='Primeiro, a escala<small>'+esc(refKey==='a4'?'Coloque a folha A4 no chão, sem dobras, e enquadre-a inteira.':'Coloque o cartão no chão e enquadre-o inteiro, bem de perto.')+'</small>'; $('alts').innerHTML=''; } return; }
-  let st='';
-  if(!det||!det.pc) st='Procurando o contorno da peça… aproxime ou afaste o celular.';
-  else if(REF[refKey]&&!det.rf) st=refKey==='a4'?'Não achei a folha A4: deixe-a inteira na imagem, sem sombra.':'Não achei o cartão: deixe-o inteiro na imagem.';
-  else if(det.pc.match!==undefined&&det.pc.match<.05) st='A medida não bate com nenhuma peça: enquadre a peça inteira e veja se a folha está plana.';
+function updateSheet(refKey){
+  if(RUL.on){ rulerSheet(); return; }
+  if(phase==='ref'){ const ok=lockable(); $('status').textContent=''; const k='ref'+ok; if(lastSheet===k) return; lastSheet=k; $('bestNum').textContent='1';
+    $('bestTxt').innerHTML=ok?'Achei a referência<small>Se o contorno azul está certinho em cima dela, toque em OK.</small>':'Primeiro, a escala<small>'+esc(refKey==='a4'?'Folha A4 no chão, sem dobras, inteira na imagem.':'Cartão no chão, inteiro na imagem, bem de perto.')+'</small>'; $('alts').innerHTML=''; return; }
+  const sm=smNow; let st='';
+  if(!det||!det.pc) st='Procurando o contorno da peça… enquadre a peça inteira.';
+  else if(det.pc.match!==undefined&&det.pc.match<.05) st='A medida não bate com nenhuma peça: enquadre a peça inteira, de cima.';
   else if(!sm) st='Segure firme um instante…';
   $('status').textContent=st;
   const list=sm?rank(sm,'foto'):[]; const key=list.slice(0,3).map(x=>x.n).join(',')+'|'+(sm?(sm.kind==='abs'?Math.round(sm.a/5)+'x'+Math.round(sm.b/5):sm.r.toFixed(1)):'');
   if(key===lastSheet) return; lastSheet=key;
-  if(!list.length){ $('bestNum').textContent='?'; $('bestTxt').innerHTML='Procurando a peça…<small>'+esc(REF[refKey]?'Enquadre a peça e a referência':'Enquadre a peça inteira, de cima')+'</small>'; $('alts').innerHTML=''; return; }
+  if(!list.length){ $('bestNum').textContent='?'; $('bestTxt').innerHTML='Procurando a peça…<small>'+esc(phase==='track'?'A escala está travada: a folha pode sair da imagem.':'Enquadre a peça inteira, de cima')+'</small>'; $('alts').innerHTML=''; return; }
+  showBest(list,sm,'medido');
+}
+function showBest(list,sm,lab){
   const b=list[0].n; $('bestNum').textContent=b;
-  $('bestTxt').innerHTML=esc(PN[b][0])+(PN[b][2]>1?' ×'+PN[b][2]:'')+`<small>${esc(PN[b][1])} · ${esc(MODNAME[PN[b][3]])} · ${esc(USE[b]||'')}${sm.kind==='abs'?' · medido '+fmt(sm.a)+' × '+fmt(sm.b):' · só proporção'}</small>`;
+  $('bestTxt').innerHTML=esc(PN[b][0])+(PN[b][2]>1?' ×'+PN[b][2]:'')+`<small>${esc(PN[b][1])} · ${esc(MODNAME[PN[b][3]])} · ${esc(USE[b]||'')}${sm.kind==='abs'?' · '+lab+' '+fmt(sm.a)+' × '+fmt(sm.b):' · só proporção'}</small>`;
   $('alts').innerHTML=list.slice(1,4).map(x=>`<span>${x.n} · ${esc(PN[x.n][0])}</span>`).join('');
+}
+
+/* ---------- régua: mira no centro, pontos presos no piso ---------- */
+const RUL={on:false,pts:[]}; const RULY=.40;
+function rulerOff(){ RUL.on=false; RUL.pts=[]; $('rulerRow').style.display='none'; $('rulerBtn').textContent='Régua'; lastSheet=''; }
+$('rulerBtn').onclick=()=>{ if(RUL.on) rulerOff(); else { RUL.on=true; RUL.pts=[]; $('rulerRow').style.display=''; $('rulerBtn').textContent='Sair da régua'; lastSheet=''; } phaseUI(); if(RUL.on) rulerSheet(); };
+function aimMM(){ if(!curFr||!TRK.G) return null; const p=fromScreen(curFr,ov.width/2,ov.height*RULY); return hp(TRK.G,p[0],p[1]); }
+$('addPt').onclick=()=>{ const p=aimMM(); if(p){ RUL.pts.push(p); lastSheet=''; rulerSheet(); if(navigator.vibrate) try{ navigator.vibrate(30); }catch(e){} } };
+$('undoPt').onclick=()=>{ RUL.pts.pop(); lastSheet=''; rulerSheet(); };
+function rulerSegs(){ const s=[]; for(let i=0;i+1<RUL.pts.length;i+=2) s.push(d2(RUL.pts[i],RUL.pts[i+1])); return s; }
+function drawRuler(g,fr,dpr,P){
+  const pts=RUL.pts.map(p=>P(p[0],p[1])), aim=[ov.width/2,ov.height*RULY], am=aimMM();
+  const line=(A,B,len,live)=>{ g.beginPath(); g.moveTo(A[0],A[1]); g.lineTo(B[0],B[1]); g.lineWidth=4*dpr; g.strokeStyle=live?'#ffd166':'#fff'; g.setLineDash(live?[10*dpr,7*dpr]:[]); g.stroke(); g.setLineDash([]);
+    pill(g,fmt(len)+' mm',(A[0]+B[0])/2,(A[1]+B[1])/2-16*dpr,live?'#111d':'#e2231aee',dpr,16); };
+  for(let i=0;i+1<pts.length;i+=2) if(pts[i]&&pts[i+1]) line(pts[i],pts[i+1],d2(RUL.pts[i],RUL.pts[i+1]),false);
+  if(pts.length%2===1&&pts[pts.length-1]&&am) line(pts[pts.length-1],aim,d2(RUL.pts[RUL.pts.length-1],am),true);
+  pts.forEach(p=>{ if(!p) return; g.beginPath(); g.arc(p[0],p[1],7*dpr,0,7); g.fillStyle='#fff'; g.fill(); g.lineWidth=3*dpr; g.strokeStyle='#e2231a'; g.stroke(); });
+  // mira
+  g.lineWidth=2.5*dpr; g.strokeStyle='#fff'; g.beginPath(); g.arc(aim[0],aim[1],18*dpr,0,7); g.stroke(); g.beginPath();
+  [[-30,0,-8,0],[8,0,30,0],[0,-30,0,-8],[0,8,0,30]].forEach(([a,b,c,d])=>{ g.moveTo(aim[0]+a*dpr,aim[1]+b*dpr); g.lineTo(aim[0]+c*dpr,aim[1]+d*dpr); }); g.stroke();
+  g.fillStyle='#e2231a'; g.beginPath(); g.arc(aim[0],aim[1],3*dpr,0,7); g.fill();
+}
+function rulerSheet(){
+  const s=rulerSegs(), odd=RUL.pts.length%2===1, am=aimMM(); const live=odd&&am?d2(RUL.pts[RUL.pts.length-1],am):0;
+  const key='r'+RUL.pts.length+'|'+Math.round(live/5); if(key===lastSheet) return; lastSheet=key;
+  $('status').textContent='';
+  if(s.length>=2){ const a=s[s.length-2], b=s[s.length-1]; const sm={kind:'abs',a:Math.min(a,b),b:Math.max(a,b)}; const list=rank(sm,'foto');
+    if(list.length){ showBest(list,sm,'régua'); return; }
+    $('bestNum').textContent='?'; $('bestTxt').innerHTML=`${fmt(sm.a)} × ${fmt(sm.b)} mm<small>Não bate com nenhuma peça. Confira os cantos e meça de novo.</small>`; $('alts').innerHTML=''; return; }
+  $('bestNum').textContent='📏'; $('alts').innerHTML='';
+  if(s.length===1) $('bestTxt').innerHTML=`${fmt(s[0])} mm${odd?' · agora '+fmt(live)+' mm':''}<small>${odd?'Mire o fim da largura e toque em + Ponto.':'Agora meça a largura: mire um canto e toque em + Ponto.'}</small>`;
+  else $('bestTxt').innerHTML=odd?`${fmt(live)} mm<small>Mire o outro canto da peça e toque em + Ponto.</small>`:'Régua<small>Mire um canto da peça com a mira e toque em + Ponto. Pode mover o celular à vontade.</small>';
 }
 
 /* ================= IDENTIFICADOR DE FERRAGENS ================= */
@@ -480,16 +648,19 @@ function hwClassify(it){
   const ws=out.map(o=>({k:o.k,w:Math.exp(-o.d/2)})); const sum=ws.reduce((a,o)=>a+o.w,0)||1; ws.forEach(o=>o.p=o.w/sum); ws.sort((a,b)=>b.p-a.p);
   const fit=Math.exp(-Math.min(...out.map(o=>o.d))/2); return {list:ws.slice(0,3),fit};
 }
-function hwDetect(det){
-  if(!det||!det.rf) return null; const vw=det.vw, vh=det.vh; const sc=Math.min(1,1920/Math.max(vw,vh)); const FW=Math.round(vw*sc), FH=Math.round(vh*sc);
+function hwDetect(fr){
+  if(!TRK.G||!fr) return null; const vw=fr.vw, vh=fr.vh; const sc=Math.min(1,1920/Math.max(vw,vh)); const FW=Math.round(vw*sc), FH=Math.round(vh*sc);
   hwFull.width=FW; hwFull.height=FH; hwFctx.drawImage(video,0,0,FW,FH); const img=hwFctx.getImageData(0,0,FW,FH);
-  const k=FW/det.W; const q=orderQuad(det.rf.q).map(p=>[p[0]*k,p[1]*k]); const s=sides(q); const lf=(s[0]+s[2])>=(s[1]+s[3]);
-  const DW=Math.round((lf?297:210)*HWK), DH=Math.round((lf?210:297)*HWK);
+  const C=canon(), DW=Math.round(C[1][0]*HWK), DH=Math.round(C[2][1]*HWK); const k=fr.W/FW;
+  const M=mul3([HWK,0,0,0,HWK,0,0,0,1],mul3(TRK.G,[k,0,0,0,k,0,0,0,1])); // px da imagem cheia -> px da folha endireitada
   const mats=[]; const keep=m=>{ mats.push(m); return m; };
   try{
-    const src=keep(cv.matFromImageData(img)); const sp=keep(cv.matFromArray(4,1,cv.CV_32FC2,q.flat())), dp=keep(cv.matFromArray(4,1,cv.CV_32FC2,[0,0,DW,0,DW,DH,0,DH]));
-    const M=keep(cv.getPerspectiveTransform(sp,dp)), Mi=keep(cv.getPerspectiveTransform(dp,sp)); const mi=Array.from(Mi.data64F);
-    const warp=keep(new cv.Mat()); cv.warpPerspective(src,warp,M,new cv.Size(DW,DH),cv.INTER_LINEAR,cv.BORDER_REPLICATE,new cv.Scalar());
+    const src=keep(cv.matFromImageData(img)); const Mm=keep(cv.matFromArray(3,3,cv.CV_64F,M));
+    const warp=keep(new cv.Mat()); cv.warpPerspective(src,warp,Mm,new cv.Size(DW,DH),cv.INTER_LINEAR,cv.BORDER_CONSTANT,new cv.Scalar(255,255,255,255));
+    // parte da folha que está dentro da imagem agora (o resto aparece cinza e não é medido)
+    const ones=keep(new cv.Mat(FH,FW,cv.CV_8UC1,new cv.Scalar(255))), valid=keep(new cv.Mat()), inner=keep(new cv.Mat());
+    cv.warpPerspective(ones,valid,Mm,new cv.Size(DW,DH),cv.INTER_NEAREST,cv.BORDER_CONSTANT,new cv.Scalar(0));
+    const kb=keep(cv.getStructuringElement(cv.MORPH_RECT,new cv.Size(8*HWK+1,8*HWK+1))); cv.erode(valid,inner,kb);
     const gray=keep(new cv.Mat()); cv.cvtColor(warp,gray,cv.COLOR_RGBA2GRAY);
     // fundo = papel: máximo local (apaga objetos escuros) suavizado
     const sm=keep(new cv.Mat()), bg=keep(new cv.Mat()); cv.resize(gray,sm,new cv.Size(DW>>2,DH>>2),0,0,cv.INTER_AREA);
@@ -498,6 +669,7 @@ function hwDetect(det){
     const ed=keep(new cv.Mat()); cv.Canny(gray,ed,40,90); const k3s=keep(cv.Mat.ones(3,3,cv.CV_8U)); cv.dilate(ed,ed,k3s);
     const rgb=keep(new cv.Mat()); cv.cvtColor(warp,rgb,cv.COLOR_RGBA2RGB); const hsv=keep(new cv.Mat()); cv.cvtColor(rgb,hsv,cv.COLOR_RGB2HSV); const chs=new cv.MatVector(); cv.split(hsv,chs); const sat=keep(chs.get(1)); chs.delete();
     const m1=keep(new cv.Mat()), m2=keep(new cv.Mat()), mask=keep(new cv.Mat()); cv.threshold(diff,m1,22,255,cv.THRESH_BINARY); cv.threshold(sat,m2,60,255,cv.THRESH_BINARY); cv.bitwise_or(m1,m2,mask); cv.bitwise_or(mask,ed,mask);
+    cv.bitwise_and(mask,valid,mask);
     const mg=Math.round(7*HWK); cv.rectangle(mask,new cv.Point(0,0),new cv.Point(DW-1,DH-1),new cv.Scalar(0),mg*2);
     const k5=keep(cv.getStructuringElement(cv.MORPH_ELLIPSE,new cv.Size(5,5))), k3=keep(cv.getStructuringElement(cv.MORPH_ELLIPSE,new cv.Size(3,3)));
     cv.morphologyEx(mask,mask,cv.MORPH_CLOSE,k5);
@@ -505,11 +677,11 @@ function hwDetect(det){
     const c0=new cv.MatVector(), h0=keep(new cv.Mat()); cv.findContours(mask,c0,h0,cv.RETR_EXTERNAL,cv.CHAIN_APPROX_SIMPLE); mask.setTo(new cv.Scalar(0)); cv.drawContours(mask,c0,-1,new cv.Scalar(255),-1); c0.delete();
     cv.morphologyEx(mask,mask,cv.MORPH_OPEN,k3); cv.erode(mask,mask,k3s);
     const cnts=new cv.MatVector(), hier=keep(new cv.Mat()); cv.findContours(mask,cnts,hier,cv.RETR_EXTERNAL,cv.CHAIN_APPROX_NONE);
-    const W=DW, md=mask.data, wd=warp.data; const items=[];
+    const W=DW, md=mask.data, wd=warp.data, id=inner.data; const items=[]; let cut=0;
     for(let i=0;i<cnts.size();i++){ const c=cnts.get(i); const area=cv.contourArea(c); const br=cv.boundingRect(c); c.delete();
       if(area<HWK*HWK*12||br.width>DW*.6||br.height>DH*.6) continue;
-      // pixels do blob (dentro do retângulo, na máscara)
-      const px=[]; let r=0,g=0,b=0; for(let y=br.y;y<br.y+br.height;y++) for(let x=br.x;x<br.x+br.width;x++){ if(md[y*W+x]){ px.push(x,y); const o=(y*W+x)*4; r+=wd[o]; g+=wd[o+1]; b+=wd[o+2]; } }
+      const px=[]; let r=0,g=0,b=0, edge=false; for(let y=br.y;y<br.y+br.height;y++) for(let x=br.x;x<br.x+br.width;x++){ const o1=y*W+x; if(md[o1]){ px.push(x,y); if(!id[o1]) edge=true; const o=o1*4; r+=wd[o]; g+=wd[o+1]; b+=wd[o+2]; } }
+      if(edge){ cut++; continue; } // cortada pela borda da imagem: medida não confiável
       const n=px.length/2; if(n<20) continue; let cx=0,cy=0; for(let j=0;j<px.length;j+=2){ cx+=px[j]; cy+=px[j+1]; } cx/=n; cy/=n;
       let sxx=0,sxy=0,syy=0; for(let j=0;j<px.length;j+=2){ const u=px[j]-cx,v=px[j+1]-cy; sxx+=u*u; sxy+=u*v; syy+=v*v; } const ang=.5*Math.atan2(2*sxy,sxx-syy), ca=Math.cos(ang), sa=Math.sin(ang);
       let umin=1e9,umax=-1e9; for(let j=0;j<px.length;j+=2){ const u=(px[j]-cx)*ca+(px[j+1]-cy)*sa; if(u<umin) umin=u; if(u>umax) umax=u; }
@@ -517,45 +689,46 @@ function hwDetect(det){
       let wmin=1e9,wmax=-1e9; for(let j=0;j<px.length;j+=2){ const dx=px[j]-cx, dy=px[j+1]-cy; const u=dx*ca+dy*sa, v=-dx*sa+dy*ca; const bi=Math.min(nb-1,Math.max(0,Math.round(u-umin))); if(v<vmin[bi]) vmin[bi]=v; if(v>vmax[bi]) vmax[bi]=v; if(v<wmin) wmin=v; if(v>wmax) wmax=v; }
       const wid=Array.from(vmin,(m,j)=>vmax[j]>=m?(vmax[j]-m+1)/HWK:0);
       const L=(umax-umin+1)/HWK, e=Math.max(1,Math.round(nb*.15)); const avg=a=>a.reduce((s,x)=>s+x,0)/Math.max(1,a.length);
-      const a1=avg(wid.slice(0,e)), a2=avg(wid.slice(-e)); const headFirst=a1>=a2; const hw=headFirst?wid:[...wid].reverse();
+      const a1=avg(wid.slice(0,e)), a2=avg(wid.slice(-e)); const hw=a1>=a2?wid:[...wid].reverse();
       const head=Math.max(...hw.slice(0,e)); const mid=hw.slice(Math.round(nb*.3),Math.round(nb*.7)).filter(x=>x>0).sort((x,y)=>x-y); const shank=mid.length?mid[mid.length>>1]:head;
       let tp=0; while(tp<nb&&hw[nb-1-tp]<.8*shank) tp++; const tip=tp/HWK>=1?'p':'b'; // ponta: afinamento de 1 mm ou mais
       const BIAS=.5; // a borda (sombra/desfoque) engorda a largura em ~0,5 mm
       const col=hwColor(r/n,g/n,b/n); const it={L,head:Math.max(.5,head-BIAS),shank:Math.max(.5,shank-BIAS),tip,col,W:(wmax-wmin+1)/HWK};
       it.cls=hwClassify(it);
-      // retângulo orientado → tela
       const corners=[[umin,wmin],[umax,wmin],[umax,wmax],[umin,wmax]].map(([u,v])=>[cx+u*ca-v*sa,cy+u*sa+v*ca]);
-      it.warpPoly=corners; it.full=corners.map(p=>persp(mi,p[0],p[1])); it.cx=cx; it.cy=cy;
+      it.warpPoly=corners; it.mm=corners.map(p=>[p[0]/HWK,p[1]/HWK]); it.cx=cx; it.cy=cy;
       items.push(it); }
     cnts.delete();
     items.sort((a,b)=>a.cy-b.cy||a.cx-b.cx);
+    const inv=keep(new cv.Mat()); cv.bitwise_not(valid,inv); warp.setTo(new cv.Scalar(205,205,205,255),inv);
     cv.imshow(hwWarp,warp);
-    return {items,FW,FH,DW,DH};
+    return {items,cut,DW,DH};
   } finally { mats.forEach(m=>{ try{ m.delete(); }catch(e){} }); }
 }
-function hwToScreen(det,p,F){ const k=det.W/F.FW; return toScreen(det,[p[0]*k,p[1]*k]); }
-function drawOverlayHw(det,dpr){
-  const g=ov.getContext('2d'); g.clearRect(0,0,ov.width,ov.height); if(!det) return;
-  if(det.rf){ const P=det.rf.q.map(p=>toScreen(det,p,dpr)); g.beginPath(); P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.closePath(); g.lineWidth=3*dpr; g.strokeStyle=phase==='piece'?'#1d7a4a':'#1f5fd6'; g.stroke(); }
-  if(phase!=='piece'||!hwRes) return;
+function drawOverlayHw(fr,dpr){
+  const g=ov.getContext('2d'); g.clearRect(0,0,ov.width,ov.height); if(!fr) return;
+  if(phase==='ref'){ drawRefQuad(g,fr,dpr); return; }
+  const P=drawTrack(g,fr,dpr); if(!P||!hwRes) return;
   const boxes=[]; const lh=24*dpr; const hit=(x,y,w)=>boxes.some(b=>x<b[0]+b[2]&&x+w>b[0]&&y<b[1]+lh&&y+lh>b[1]);
-  const shapes=hwRes.items.map(it=>it.full.map(p=>hwToScreen(det,p,hwRes)));
-  shapes.forEach(P=>{ g.beginPath(); P.forEach((p,j)=>j?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.closePath(); g.lineWidth=2.5*dpr; g.strokeStyle='#ff8a00'; g.stroke(); });
-  g.font=`800 ${14*dpr}px -apple-system,Segoe UI,Roboto,sans-serif`;
-  hwRes.items.forEach((it,i)=>{ const P=shapes[i], top=it.cls.list[0];
-    const cx=P.reduce((a,p)=>a+p[0]/4,0), y0=Math.min(...P.map(p=>p[1])), y1=Math.max(...P.map(p=>p[1]));
-    const txt=`${top.k} · ${it.L.toFixed(0)} mm`; const w=g.measureText(txt).width+12*dpr; let x=Math.max(2,Math.min(ov.width-w-2,cx-w/2));
+  const shapes=hwRes.items.map(it=>it.mm.map(p=>P(p[0],p[1])));
+  shapes.forEach(S=>{ if(S.some(p=>!p)) return; g.beginPath(); S.forEach((p,j)=>j?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.closePath(); g.lineWidth=2.5*dpr; g.strokeStyle='#ff8a00'; g.stroke(); });
+  g.font=`800 ${14*dpr}px ${FONT}`;
+  hwRes.items.forEach((it,i)=>{ const S=shapes[i], top=it.cls.list[0]; if(S.some(p=>!p)) return;
+    const cx=S.reduce((a,p)=>a+p[0]/4,0), y0=Math.min(...S.map(p=>p[1])), y1=Math.max(...S.map(p=>p[1])); if(cx<0||cx>ov.width||y1<0||y0>ov.height) return;
+    const txt=`${top.k} · ${it.L.toFixed(0)} mm`; const w=g.measureText(txt).width+12*dpr; const x=Math.max(2,Math.min(ov.width-w-2,cx-w/2));
     // acima, abaixo, e depois subindo/descendo até achar espaço livre
     const tries=[y0-lh-4*dpr,y1+4*dpr]; for(let k=1;k<6;k++) tries.push(y0-lh-4*dpr-k*(lh+3*dpr),y1+4*dpr+k*(lh+3*dpr));
     let y=tries.find(t=>t>=0&&t+lh<=ov.height&&!hit(x,t,w)); if(y===undefined) y=tries[0]; boxes.push([x,y,w]);
     g.fillStyle=it.cls.fit<.05?'#555e':'#e2231aee'; g.beginPath(); g.roundRect?g.roundRect(x,y,w,lh,7*dpr):g.rect(x,y,w,lh); g.fill(); g.fillStyle='#fff'; g.textAlign='center'; g.fillText(txt,x+w/2,y+17*dpr); g.textAlign='start'; });
 }
 let lastHwSheet='';
-function updateSheetHw(det){
-  if(phase==='ref'){ $('status').textContent=det&&det.rf?'Achei a folha! Segure firme…':''; if(lastHwSheet!=='ref'){ lastHwSheet='ref'; $('bestNum').textContent='1'; $('bestTxt').innerHTML='Primeiro, a escala<small>Coloque a folha A4 branca no chão e enquadre-a inteira.</small>'; $('alts').innerHTML=''; } return; }
-  const items=hwRes?hwRes.items:[]; $('status').textContent=!det||!det.rf?'Mantenha a folha A4 inteira na imagem.':items.length?'':'Ponha as ferragens soltas sobre a folha, separadas, com o celular paralelo a ela.';
+function updateSheetHw(){
+  if(phase==='ref'){ const ok=lockable(); $('status').textContent=''; const k='ref'+ok; if(lastHwSheet===k) return; lastHwSheet=k; $('bestNum').textContent='1';
+    $('bestTxt').innerHTML=ok?'Achei a folha<small>Se o contorno azul está certinho na folha, toque em OK.</small>':'Primeiro, a escala<small>Folha A4 branca no chão, inteira na imagem.</small>'; $('alts').innerHTML=''; return; }
+  const items=hwRes?hwRes.items:[], cut=hwRes?hwRes.cut:0;
+  $('status').textContent=cut?(cut>1?cut+' ferragens cortadas pela borda da imagem':'1 ferragem cortada pela borda da imagem')+': enquadre-as inteiras.':(items.length?'':'Ponha as ferragens soltas sobre a folha, separadas. Pode aproximar o celular.');
   const key=items.map(it=>it.cls.list[0].k+Math.round(it.L)).join(','); if(key===lastHwSheet) return; lastHwSheet=key;
-  if(!items.length){ $('bestNum').textContent='0'; $('bestTxt').innerHTML='Nenhuma ferragem na folha<small>Até umas 10 peças de uma vez, sem encostar umas nas outras.</small>'; $('alts').innerHTML=''; return; }
+  if(!items.length){ $('bestNum').textContent='0'; $('bestTxt').innerHTML='Nenhuma ferragem na folha<small>Até umas 10 de uma vez, sem encostar umas nas outras.</small>'; $('alts').innerHTML=''; return; }
   const cnt={}; items.forEach(it=>{ const k=it.cls.list[0].k; cnt[k]=(cnt[k]||0)+1; });
   $('bestNum').textContent=items.length; $('bestTxt').innerHTML=(items.length>1?items.length+' ferragens na folha':'1 ferragem na folha')+`<small>${esc(Object.entries(cnt).map(([k,n])=>k+(n>1?' ×'+n:'')).join(' · '))}</small>`;
   $('alts').innerHTML=Object.keys(cnt).map(k=>`<span><b>${esc(k)}</b>${cnt[k]>1?' ×'+cnt[k]:''} · ${esc(HWINFO[k][1])}</span>`).join('');
@@ -578,18 +751,22 @@ function freezeHw(){
       ${it.cls.fit<.05?'<small class="warn">Não bate bem com nenhuma ferragem: confira se está inteira na folha e sem sombra.</small>':''}
       ${alt?`<small>Outras possibilidades: ${esc(alt)}</small>`:''}</div></div>`; }).join('')||'<p class="note">Nenhuma ferragem detectada.</p>';
 }
-function setMode(m){ mode=m; $('alts').classList.toggle('row',m==='ferr'); $('mPecas').setAttribute('aria-pressed',String(m==='pecas')); $('mFerr').setAttribute('aria-pressed',String(m==='ferr')); $('refSel').style.display=m==='ferr'?'none':''; $('manBtn').style.display=m==='ferr'?'none':''; $('freezeBtn').textContent=m==='ferr'?'Congelar e conferir':'Congelar e ver 3D'; hwRes=null; lastHwSheet=''; lastSheet=''; setPhase('ref'); const g=ov.getContext('2d'); g.clearRect(0,0,ov.width,ov.height); }
+function setMode(m){ const before=curRef(); mode=m; $('alts').classList.toggle('row',m==='ferr'); $('mPecas').setAttribute('aria-pressed',String(m==='pecas')); $('mFerr').setAttribute('aria-pressed',String(m==='ferr')); $('refSel').style.display=m==='ferr'?'none':''; $('freezeBtn').textContent=m==='ferr'?'Congelar e conferir':'Congelar e ver 3D';
+  hwRes=null; lastHwSheet=''; lastSheet=''; const g=ov.getContext('2d'); g.clearRect(0,0,ov.width,ov.height);
+  // com a folha A4 já travada, troca de modo sem pedir a escala de novo
+  if(phase==='track'&&TRK.on&&before===curRef()){ hist=[]; smNow=null; rulerOff(); phaseUI(); } else setPhase(REF[curRef()]?'ref':'free'); }
 $('mPecas').onclick=()=>setMode('pecas'); $('mFerr').onclick=()=>setMode('ferr');
-$('hBack').onclick=()=>{ $('hfz').style.display='none'; $('cam').style.display='block'; running=true; lastHwSheet=''; requestAnimationFrame(loop); };
+$('hBack').onclick=resumeCam;
 
 /* ================= CONGELAR E CONFERIR ================= */
 let fz={base:null,pts:{pc:[],rf:[]},mode:'pc',ref:'a4'};
 function freeze(manual){
   const vw=video.videoWidth, vh=video.videoHeight; if(!vw) return;
   const k=Math.min(1,1600/Math.max(vw,vh)); const c=document.createElement('canvas'); c.width=Math.round(vw*k); c.height=Math.round(vh*k); c.getContext('2d').drawImage(video,0,0,c.width,c.height);
-  fz.base=c; fz.ref=$('refSel').value; fz.pts={pc:[],rf:[]};
-  if(!manual&&det&&det.W){ const s=c.width/det.W; if(det.pc) fz.pts.pc=det.pc.q.map(p=>[p[0]*s,p[1]*s]); if(det.rf) fz.pts.rf=det.rf.q.map(p=>[p[0]*s,p[1]*s]); }
-  fz.mode=fz.pts.pc.length<4?'pc':(REF[fz.ref]&&fz.pts.rf.length<4?'rf':'pc');
+  fz.base=c; fz.ref=curRef(); fz.pts={pc:[],rf:[]}; fz.G=null;
+  if(phase==='track'&&TRK.G&&curFr){ const s=curFr.W/c.width; fz.G=mul3(TRK.G,[s,0,0,0,s,0,0,0,1]); } // escala travada: só os cantos da peça
+  if(!manual&&det&&det.W){ const s=c.width/det.W; if(det.pc) fz.pts.pc=det.pc.q.map(p=>[p[0]*s,p[1]*s]); if(det.rf&&!fz.G) fz.pts.rf=det.rf.q.map(p=>[p[0]*s,p[1]*s]); }
+  fz.mode=fz.G||fz.pts.pc.length<4?'pc':(REF[fz.ref]&&fz.pts.rf.length<4?'rf':'pc');
   stopCam(); $('cam').style.display='none'; $('frz').style.display='flex'; $('frzBody').scrollTop=0;
   drawF(); renderRes();
 }
@@ -600,17 +777,17 @@ function drawF(){
   [['pc','#e2231a'],['rf','#1f5fd6']].forEach(([k,col])=>{ const P=fz.pts[k]; if(!P.length) return; const Q=P.length===4?orderQuad(P):P;
     g.lineWidth=u*.9; g.strokeStyle=col; g.fillStyle=col+'33'; g.beginPath(); Q.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); if(P.length===4){ g.closePath(); g.fill(); } g.stroke();
     P.forEach((p,i)=>{ g.beginPath(); g.arc(p[0],p[1],u*2.8,0,7); g.fillStyle='#fff'; g.fill(); g.lineWidth=u; g.strokeStyle=col; g.stroke(); g.fillStyle=col; g.font=`bold ${u*3}px sans-serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillText(String(i+1),p[0],p[1]); }); });
-  $('m-pc').textContent=`Cantos da peça (${fz.pts.pc.length}/4)`; $('m-rf').textContent=REF[fz.ref]?`Cantos da ${fz.ref==='a4'?'folha A4':'referência'} (${fz.pts.rf.length}/4)`:'Sem referência';
-  $('m-pc').setAttribute('aria-pressed',String(fz.mode==='pc')); $('m-rf').setAttribute('aria-pressed',String(fz.mode==='rf')); $('m-rf').disabled=!REF[fz.ref];
+  $('m-pc').textContent=`Cantos da peça (${fz.pts.pc.length}/4)`; $('m-rf').textContent=fz.G?'Escala travada ✓':REF[fz.ref]?`Cantos da ${fz.ref==='a4'?'folha A4':'referência'} (${fz.pts.rf.length}/4)`:'Sem referência';
+  $('m-pc').setAttribute('aria-pressed',String(fz.mode==='pc')); $('m-rf').setAttribute('aria-pressed',String(fz.mode==='rf')); $('m-rf').disabled=!REF[fz.ref]||!!fz.G;
 }
-$('m-pc').onclick=()=>{ fz.mode='pc'; drawF(); }; $('m-rf').onclick=()=>{ if(REF[fz.ref]){ fz.mode='rf'; drawF(); } };
+$('m-pc').onclick=()=>{ fz.mode='pc'; drawF(); }; $('m-rf').onclick=()=>{ if(REF[fz.ref]&&!fz.G){ fz.mode='rf'; drawF(); } };
 $('undoBtn').onclick=()=>{ (fz.pts[fz.mode].length?fz.pts[fz.mode]:fz.pts[fz.mode==='pc'?'rf':'pc']).pop(); drawF(); renderRes(); };
 $('clearBtn').onclick=()=>{ fz.pts={pc:[],rf:[]}; fz.mode='pc'; drawF(); renderRes(); };
 { const c=$('fcv'); let drag=null;
   const pos=e=>{ const r=c.getBoundingClientRect(); return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height,c.width/r.width]; };
   c.addEventListener('pointerdown',e=>{ const [x,y,k]=pos(e); let best=null; ['pc','rf'].forEach(s=>fz.pts[s].forEach((p,i)=>{ const d=Math.hypot(p[0]-x,p[1]-y)/k; if(d<28&&(!best||d<best.d)) best={s,i,d}; }));
     if(best){ drag=best; c.setPointerCapture(e.pointerId); return; } const P=fz.pts[fz.mode]; if(P.length>=4) return; P.push([x,y]);
-    if(fz.mode==='pc'&&P.length===4&&REF[fz.ref]&&fz.pts.rf.length<4) fz.mode='rf'; drawF(); renderRes(); });
+    if(fz.mode==='pc'&&P.length===4&&REF[fz.ref]&&!fz.G&&fz.pts.rf.length<4) fz.mode='rf'; drawF(); renderRes(); });
   c.addEventListener('pointermove',e=>{ if(!drag) return; const [x,y]=pos(e); fz.pts[drag.s][drag.i]=[x,y]; drawF(); });
   c.addEventListener('pointerup',()=>{ if(drag){ drag=null; renderRes(); } }); }
 ['ta','tb'].forEach(i=>$(i).addEventListener('input',renderRes));
@@ -622,6 +799,7 @@ function fzMeasure(){
   const ta=parseFloat(String($('ta').value).replace(',','.')), tb=parseFloat(String($('tb').value).replace(',','.'));
   if(ta>0&&tb>0) return {m:{kind:'abs',a:Math.min(ta,tb),b:Math.max(ta,tb)},src:'trena'};
   if(fz.pts.pc.length<4) return {m:null};
+  if(fz.G) return {m:measureG(fz.pts.pc,fz.G),src:'foto'};
   return {m:measureQuads(fz.pts.pc,fz.pts.rf.length===4?fz.pts.rf:null,fz.ref),src:'foto'};
 }
 function holeSummary(n){ const H=HOLES[n]||{f:[]}; const c={s:0,m:0,c:0}; H.f.forEach(f=>c[f[2]]++); const e=(H.e||[]).reduce((a,[,p])=>a+p.length,0); const parts=[];
@@ -629,7 +807,7 @@ function holeSummary(n){ const H=HOLES[n]||{f:[]}; const c={s:0,m:0,c:0}; H.f.fo
   let t=parts.length?'Na face: '+parts.join(', ')+'.':'Sem furos na face.'; if(e) t+=' Nas bordas: '+e+' furos de cavilha.'; return t; }
 function renderRes(){
   const {m,src}=fzMeasure(); const mb=$('meas');
-  if(!m) mb.innerHTML='Marque os 4 cantos da peça na imagem (vermelho) e os da referência (azul), ou digite a medida da trena.';
+  if(!m) mb.innerHTML=fz.G?'Marque os 4 cantos da peça na imagem, ou digite a medida da trena. A escala já está travada.':'Marque os 4 cantos da peça na imagem (vermelho) e os da referência (azul), ou digite a medida da trena.';
   else if(m.kind==='abs') mb.innerHTML=`${src==='trena'?'Medida da trena':'Medida pela imagem'}: <b>${fmt(m.a)} × ${fmt(m.b)} mm</b>`;
   else mb.innerHTML=`Proporção: <b>1 : ${m.r.toFixed(2).replace('.',',')}</b><br><span class="note">Sem referência: marque também os cantos da folha A4 para medir em mm.</span>`;
   const list=rank(m,src);
