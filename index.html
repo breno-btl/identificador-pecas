@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Identificador de peças</title>
-<meta name="description" content="Aponte a câmera para uma peça do kit de cozinha G20170EM e veja qual é, pela medida, em tempo real. Tudo roda no celular.">
+<title>Identificador de peças e ferragens</title>
+<meta name="description" content="Aponte a câmera para uma peça ou para as ferragens do kit de cozinha G20170EM e veja o que é cada uma, pela medida, em tempo real. Tudo roda no celular.">
 <meta name="theme-color" content="#3d2618">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -25,6 +25,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #start p{margin:0;color:#ecdcd0;font-size:16.5px;max-width:34em}
 #start ol{margin:0;padding-left:20px;color:#fff;font-size:16px}
 #start li{margin:4px 0}
+.sbtns{display:flex;flex-wrap:wrap;gap:10px;max-width:420px}.sbtns button{flex:1 1 160px}
+#startHw{min-height:56px;border:0;border-radius:14px;background:#fff;color:#111;font-weight:800;font-size:18px;margin-top:8px}#startHw:disabled{opacity:.6}
 #startBtn{min-height:56px;border:0;border-radius:14px;background:var(--red);color:#fff;font-weight:800;font-size:18px;margin-top:8px;max-width:420px}
 #startBtn:disabled{opacity:.6}
 #loadTxt{font-size:14px;color:#ecdcd0;min-height:20px}
@@ -39,6 +41,23 @@ button{font:inherit;color:inherit;cursor:pointer}
 #video{object-fit:cover;background:#000}
 #top{position:absolute;left:0;right:0;top:0;padding:max(10px,env(safe-area-inset-top)) 12px 10px;display:flex;gap:8px;align-items:center;background:linear-gradient(#000a,#0000);color:#fff}
 #top b{font-size:16px;font-weight:800}
+.mode{display:flex;background:#ffffff26;border-radius:999px;padding:3px}
+.mode button{min-height:36px;border:0;border-radius:999px;background:none;color:#fff;font-weight:800;font-size:15px;padding:0 14px}
+.mode button[aria-pressed=true]{background:#fff;color:#111}
+#hfz{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:11}
+.ftop{display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 14px 10px;background:var(--wood);color:#fff}
+.ftop b{font-size:17px}
+.ftop button{margin-left:auto;min-height:42px;border-radius:10px;border:0;background:var(--red);color:#fff;font-weight:700;padding:0 14px}
+.fbody{flex:1;overflow:auto;padding:12px 14px max(24px,env(safe-area-inset-bottom))}
+#hcv{display:block;max-width:100%;max-height:55vh;margin:0 auto 12px;border-radius:10px;border:1px solid var(--line)}
+.hres{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
+.hres.top{border:2px solid #1d7a4a}
+.hnum{width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;display:grid;place-items:center}
+.hres b{font-size:16px}
+.conf{display:inline-block;font-size:12.5px;font-weight:800;border-radius:999px;padding:2px 8px;vertical-align:2px}
+.conf.ok{background:#e3f4ea;color:#1d7a4a}.conf.mid{background:#fff3d6;color:#8a5a00}.conf.low{background:#eee;color:#555}
+.hres small{display:block;color:var(--mute);font-size:13.5px;line-height:1.35;margin-top:3px}
+.hres small.warn{color:#b45309}
 #top select{margin-left:auto;font-size:15px;min-height:38px;border-radius:10px;border:0;padding:0 8px;background:#fffffff2;color:#111}
 #phase{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 52px);display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);background:#111e;color:#fff;border-radius:999px;padding:7px 14px 7px 7px;font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #phase b{display:grid;place-items:center;min-width:26px;height:26px;border-radius:50%;background:#fff;color:#111;font-size:14px}
@@ -52,6 +71,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #best .t{font-weight:800;font-size:19px;line-height:1.15}
 #best small{display:block;color:var(--mute);font-size:14px;font-weight:500}
 #alts{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0}
+#alts.row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}#alts.row span{flex:0 0 auto}
 #alts span{font-size:13.5px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--card)}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .btns button{min-height:50px;border-radius:12px;border:0;font-weight:800;font-size:16px}
@@ -107,23 +127,22 @@ a.guide{display:inline-flex;align-items:center;min-height:40px;color:var(--red);
 <body>
 
 <section id="start">
-  <h1>Identificador de peças</h1>
-  <p>Aponte a câmera para uma peça da cozinha G20170EM e veja, ao vivo, qual é ela pela medida.</p>
+  <h1>Identificador de peças e ferragens</h1>
+  <p>Aponte a câmera para uma peça ou para as ferragens da cozinha G20170EM e veja, ao vivo, o que é cada uma pela medida.</p>
   <ol>
-    <li>Deite a peça num piso liso que contraste com ela.</li>
-    <li>Ponha uma folha A4 (ou um cartão de banco) no chão, encostada na peça.</li>
-    <li>Primeiro enquadre a folha: quando aparecer "Escala referenciada", afaste até caber a peça inteira, sem tirar a folha da imagem.</li>
+    <li><b>Peças:</b> deite a peça num piso liso que contraste com ela e ponha uma folha A4 (ou um cartão de banco) encostada nela. Enquadre a folha primeiro; quando aparecer "Escala referenciada", afaste até caber a peça inteira.</li>
+    <li><b>Ferragens:</b> espalhe parafusos, cavilhas e pregos soltos, sem encostar uns nos outros, em cima de uma folha A4 branca. Segure o celular paralelo à folha, uns 25 a 30 cm acima, com a folha inteira na imagem.</li>
   </ol>
   <div class="bar"><i id="loadBar"></i></div>
   <div id="loadTxt">Carregando o detector…</div>
-  <button id="startBtn" type="button" disabled>Abrir câmera</button>
+  <div class="sbtns"><button id="startBtn" type="button" disabled>Identificar peças</button><button id="startHw" type="button" disabled>Identificar ferragens</button></div>
   <small>Nada é enviado para a internet: a imagem é analisada no próprio celular. Primeira abertura baixa cerca de 10 MB; depois funciona até offline.</small>
 </section>
 
 <section id="cam" aria-label="Câmera ao vivo">
   <video id="video" playsinline muted autoplay></video>
   <canvas id="ov"></canvas>
-  <div id="top"><b>Identificador</b>
+  <div id="top"><div class="mode" role="group" aria-label="O que identificar"><button type="button" id="mPecas" aria-pressed="true">Peças</button><button type="button" id="mFerr" aria-pressed="false">Ferragens</button></div>
     <select id="refSel" aria-label="Referência de tamanho">
       <option value="a4">Folha A4</option>
       <option value="cartao">Cartão de banco</option>
@@ -160,6 +179,14 @@ a.guide{display:inline-flex;align-items:center;min-height:40px;color:var(--red);
   </div>
 </section>
 
+<section id="hfz" aria-label="Ferragens congeladas">
+  <div id="frzTop2" class="ftop"><b>Conferir as ferragens</b><button id="hBack" type="button">Voltar à câmera</button></div>
+  <div id="hfzBody" class="fbody">
+    <canvas id="hcv" aria-label="Folha A4 vista de cima com as ferragens numeradas"></canvas>
+    <div id="hres"></div>
+    <p class="note">Dica: luz difusa (sem sol direto) e celular bem paralelo à folha deixam a medida mais precisa. Comparação pelo comprimento, largura da cabeça e do corpo e cor, usando as medidas da página "tamanho real" do manual. As marcadas com ≈ (porca, pinos, tapa-furos, bucha) têm medida estimada. Na dúvida, encoste a ferragem no desenho da página 2 do manual.</p>
+  </div>
+</section>
 <section id="p3" role="dialog" aria-label="Peça em 3D com furação">
   <div class="ph"><div><b id="p3Title"></b><small id="p3Sub"></small></div><button id="p3Close" type="button">Fechar</button></div>
   <canvas id="p3cv" aria-label="Arraste para girar, use dois dedos para aproximar"></canvas>
@@ -254,7 +281,7 @@ function loadCV(){
   const url='vendor/opencv.js';
   const xhr=new XMLHttpRequest(); xhr.open('GET',url); xhr.responseType='blob';
   xhr.onprogress=e=>{ const tot=e.lengthComputable?e.total:10378215; $('loadBar').style.width=Math.min(100,100*e.loaded/tot)+'%'; $('loadTxt').textContent='Carregando o detector… '+(e.loaded/1048576).toFixed(1)+' MB'; };
-  xhr.onload=()=>{ const s=document.createElement('script'); s.src=URL.createObjectURL(xhr.response); s.onload=()=>{ const done=()=>{ cvReady=true; $('loadBar').style.width='100%'; $('loadTxt').textContent='Detector pronto.'; $('startBtn').disabled=false; };
+  xhr.onload=()=>{ const s=document.createElement('script'); s.src=URL.createObjectURL(xhr.response); s.onload=()=>{ const done=()=>{ cvReady=true; $('loadBar').style.width='100%'; $('loadTxt').textContent='Detector pronto.'; $('startBtn').disabled=false; $('startHw').disabled=false; };
       if(window.cv&&window.cv.Mat) done(); else if(window.cv&&typeof window.cv.then==='function') window.cv.then(m=>{ window.cv=m; done(); }); else if(window.cv) window.cv.onRuntimeInitialized=done; };
     document.body.appendChild(s); };
   xhr.onerror=()=>{ $('loadTxt').textContent='Não consegui carregar o detector. Verifique a internet e recarregue.'; };
@@ -268,13 +295,15 @@ const video=$('video'), ov=$('ov');
 const PW=640; // largura de processamento
 const proc=document.createElement('canvas'); const pctx=proc.getContext('2d',{willReadFrequently:true});
 let stream=null, running=false, lastT=0, det=null, hist=[];
-$('startBtn').onclick=async()=>{
+async function startCam(m){
+  setMode(m);
   try{
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
   }catch(e){ $('loadTxt').textContent='Sem acesso à câmera. Permita o uso da câmera para este site nas configurações do navegador e tente de novo.'; return; }
   video.srcObject=stream; await video.play().catch(()=>{});
   $('start').style.display='none'; $('cam').style.display='block'; setPhase('ref'); running=true; requestAnimationFrame(loop);
-};
+}
+$('startBtn').onclick=()=>startCam('pecas'); $('startHw').onclick=()=>startCam('ferr');
 function stopCam(){ running=false; }
 function resumeCam(){ $('frz').style.display='none'; $('cam').style.display='block'; running=true; hist=[]; lastSheet=''; requestAnimationFrame(loop); }
 $('refSel').onchange=()=>setPhase('ref');
@@ -319,16 +348,33 @@ function detect(){
         if(qa>=minA&&a/qa>.75&&angleOK(q)) quads.push({q,area:qa}); }
       hull.delete(); ap.delete(); }
     c.delete(); }
+  // folha A4: região clara e sem cor (mais firme que as bordas quando o piso tem riscos encostando na folha)
+  const wq=[];
+  if(curRef()==='a4'){ const wm=new cv.Mat(), c2=new cv.MatVector(), h2=new cv.Mat(), k5=cv.Mat.ones(5,5,cv.CV_8U);
+    const t=cv.threshold(gray,wm,0,255,cv.THRESH_BINARY+cv.THRESH_OTSU); const d=id.data, wd=wm.data;
+    if(t>90){ for(let i=0,j=0;i<wd.length;i++,j+=4){ if(wd[i]){ const mx=Math.max(d[j],d[j+1],d[j+2]), mn=Math.min(d[j],d[j+1],d[j+2]); if(mx-mn>45) wd[i]=0; } }
+      cv.morphologyEx(wm,wm,cv.MORPH_OPEN,k5); cv.findContours(wm,c2,h2,cv.RETR_EXTERNAL,cv.CHAIN_APPROX_SIMPLE);
+      for(let i=0;i<c2.size();i++){ const c=c2.get(i); const a=cv.contourArea(c);
+        if(a>=minA&&a<W*H*.97){ const hull=new cv.Mat(); cv.convexHull(c,hull,false,true); const peri=cv.arcLength(hull,true); const ap=new cv.Mat(); cv.approxPolyDP(hull,ap,.02*peri,true);
+          if(ap.rows===4){ const pts=[]; for(let j=0;j<4;j++) pts.push([ap.data32S[j*2],ap.data32S[j*2+1]]); const q=orderQuad(pts); const qa=cv.contourArea(ap);
+            if(a/qa>.85&&angleOK(q)) wq.push({q,area:qa,wb:true}); }
+          hull.delete(); ap.delete(); }
+        c.delete(); } }
+    wm.delete(); c2.delete(); h2.delete(); k5.delete(); }
   src.delete(); gray.delete(); edges.delete(); hier.delete(); cnts.delete(); k.delete();
   // remove duplicados (contorno interno e externo da mesma borda)
   quads.sort((x,y)=>y.area-x.area); const uq=[];
   quads.forEach(Q=>{ const c=Q.q.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0]); if(!uq.some(U=>{ const cu=U.q.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0]); return Math.hypot(c[0]-cu[0],c[1]-cu[1])<.04*Math.hypot(W,H)&&Q.area/U.area>.8; })) uq.push(Q); });
   uq.forEach(Q=>{ Object.assign(Q,quadInfo(id.data,W,H,Q.q)); const s=sides(Q.q); Q.ratio=Math.max(s[0]+s[2],s[1]+s[3])/Math.min(s[0]+s[2],s[1]+s[3]); });
-  const refKey=$('refSel').value; let rf=null;
-  if(REF[refKey]){ const tr=Math.max(...REF[refKey])/Math.min(...REF[refKey]);
-    uq.filter(Q=>Q.ratio>tr*.72&&Q.ratio<tr*1.35&&Q.white>110).forEach(Q=>{ if(!rf||Q.white>rf.white) rf=Q; }); }
+  const refKey=curRef(); let rf=null;
+  if(REF[refKey]){ const tr=Math.max(...REF[refKey])/Math.min(...REF[refKey]); const okR=Q=>Q.ratio>tr*.72&&Q.ratio<tr*1.35&&Q.white>110;
+    wq.forEach(Q=>{ Object.assign(Q,quadInfo(id.data,W,H,Q.q)); const s=sides(Q.q); Q.ratio=Math.max(s[0]+s[2],s[1]+s[3])/Math.min(s[0]+s[2],s[1]+s[3]); });
+    wq.filter(okR).forEach(Q=>{ if(!rf||Q.area>rf.area) rf=Q; });
+    if(!rf) uq.filter(okR).forEach(Q=>{ if(!rf||Q.white>rf.white) rf=Q; }); }
+  const ctr=q=>q.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0]);
+  const same=(A,B)=>{ const a=ctr(A.q), b=ctr(B.q); return Math.hypot(a[0]-b[0],a[1]-b[1])<.05*Math.hypot(W,H)&&Math.min(A.area,B.area)/Math.max(A.area,B.area)>.7; };
   const gl=lum(id.data,W,H);
-  const cand=uq.filter(Q=>Q!==rf&&!(rf&&Q.q.every(p=>inside(p,rf.q))));
+  const cand=uq.filter(Q=>Q!==rf&&!(rf&&(same(Q,rf)||Q.q.every(p=>inside(p,rf.q)))));
   if(rf) rf={...rf,q:refineQuad(gl,W,H,rf.q,5)};
   return {W,H,vw,vh,rf,cand,gl,pc:null};
 }
@@ -349,11 +395,11 @@ let phase='ref', refHits=0, lastRefT=0, refLost=false;
 const REFNAME={a4:'folha A4',cartao:'cartão'};
 function setPhase(p){ phase=p; refHits=0; hist=[]; lastSheet=''; refLost=false; phaseUI(); }
 function phaseUI(){
-  const k=$('refSel').value, el=$('phase'); el.className='';
+  const k=curRef(), el=$('phase'); el.className='';
   if(!REF[k]){ el.innerHTML='<b>!</b><span>Sem referência: só a proporção da peça</span>'; el.className='warn'; $('recal').style.display='none'; return; }
   if(phase==='ref'){ el.innerHTML=`<b>1</b><span>Mostre a ${REFNAME[k]} inteira${refHits?' · '+'●'.repeat(Math.min(refHits,5)):''}</span>`; $('recal').style.display='none'; }
   else if(refLost){ el.className='warn'; el.innerHTML=`<b>!</b><span>Mantenha a ${REFNAME[k]} na imagem</span>`; $('recal').style.display='block'; }
-  else { el.className='ok'; el.innerHTML=`<b>✓</b><span>Escala referenciada · ${REFNAME[k]}</span>`; $('recal').style.display='block'; }
+  else { el.className='ok'; el.innerHTML=mode==='ferr'?'<b>✓</b><span>Escala ok · ponha as ferragens na folha</span>':`<b>✓</b><span>Escala referenciada · ${REFNAME[k]}</span>`; $('recal').style.display='block'; }
 }
 $('recal').onclick=()=>setPhase('ref');
 function loop(t){
@@ -362,14 +408,15 @@ function loop(t){
   if(ov.width!==Math.round(cw*dpr)){ ov.width=Math.round(cw*dpr); ov.height=Math.round(ch*dpr); }
   if(!cvReady||t-lastT<110) return; lastT=t;
   try{ det=detect(); }catch(e){ det=null; }
-  const refKey=$('refSel').value;
+  const refKey=curRef();
   if(REF[refKey]&&phase==='ref'){
     if(det&&det.rf){ refHits++; lastRefT=t; } else refHits=Math.max(0,refHits-1);
     if(refHits>=5){ setPhase('piece'); lastRefT=t; if(navigator.vibrate) try{ navigator.vibrate(80); }catch(e){} }
     else phaseUI();
-    drawOverlay(det,null,dpr); updateSheet(det,null,refKey); return;
+    if(mode==='ferr'){ drawOverlayHw(det,dpr); updateSheetHw(det); } else { drawOverlay(det,null,dpr); updateSheet(det,null,refKey); } return;
   }
   if(REF[refKey]){ if(det&&det.rf){ lastRefT=t; if(refLost){ refLost=false; phaseUI(); } } else if(t-lastRefT>1500&&!refLost){ refLost=true; phaseUI(); } }
+  if(mode==='ferr'){ if(t-hwLastT>280){ hwLastT=t; try{ hwRes=hwDetect(det); window.__hw=hwRes; window.__hwWarp=hwWarp; window.__det=det; }catch(e){ hwRes=null; console.warn(e); } } drawOverlayHw(det,dpr); updateSheetHw(det); return; }
   if(det) det.pc=choosePiece(det,refKey);
   let m=null;
   if(det&&det.pc){ m=measureQuads(det.pc.q,det.rf&&det.rf.q,refKey); if(m){ hist.push(m); if(hist.length>7) hist.shift(); } }
@@ -384,10 +431,10 @@ function toScreen(det,p,dpr){ const cw=ov.width, ch=ov.height; const sx=det.vw/d
 function drawOverlay(det,sm,dpr){
   const g=ov.getContext('2d'); g.clearRect(0,0,ov.width,ov.height); if(!det) return;
   const poly=(q,col,w,fill)=>{ const P=q.map(p=>toScreen(det,p,dpr)); g.beginPath(); P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.closePath(); if(fill){ g.fillStyle=fill; g.fill(); } g.lineWidth=w*dpr; g.strokeStyle=col; g.stroke(); return P; };
-  if(det.rf){ const P=poly(det.rf.q,'#1f5fd6',3,'#1f5fd633'); const k=$('refSel').value; const lab=(phase==='piece'?'✓ ':'')+(k==='a4'?'A4':'Cartão');
+  if(det.rf){ const P=poly(det.rf.q,'#1f5fd6',3,'#1f5fd633'); const k=curRef(); const lab=(phase==='piece'?'✓ ':'')+(k==='a4'?'A4':'Cartão');
     const cx=P.reduce((a,p)=>a+p[0]/4,0), cy=P.reduce((a,p)=>a+p[1]/4,0); g.font=`800 ${15*dpr}px -apple-system,Segoe UI,Roboto,sans-serif`; const w=g.measureText(lab).width+16*dpr;
     g.fillStyle=phase==='piece'?'#1d7a4aee':'#1f5fd6ee'; g.beginPath(); g.roundRect?g.roundRect(cx-w/2,cy-14*dpr,w,28*dpr,8*dpr):g.rect(cx-w/2,cy-14*dpr,w,28*dpr); g.fill(); g.fillStyle='#fff'; g.textAlign='center'; g.fillText(lab,cx,cy+5*dpr); g.textAlign='start'; }
-  if(phase==='ref'&&REF[$('refSel').value]) return;
+  if(phase==='ref'&&REF[curRef()]) return;
   if(det.pc){ const P=poly(det.pc.q,'#e2231a',4,'#e2231a22');
     const best=sm&&rank(sm,'foto')[0];
     const cx=P.reduce((a,p)=>a+p[0]/4,0), cy=P.reduce((a,p)=>a+p[1]/4,0);
@@ -415,6 +462,126 @@ function updateSheet(det,sm,refKey){
   $('alts').innerHTML=list.slice(1,4).map(x=>`<span>${x.n} · ${esc(PN[x.n][0])}</span>`).join('');
 }
 
+/* ================= IDENTIFICADOR DE FERRAGENS ================= */
+// medidas tiradas da página "tamanho real" do manual (comprimento, cabeça, corpo em mm); as marcadas com ~ são estimadas
+const HWINFO={A:[81,'Parafuso curto'],B:[4,'Parafuso de união dos módulos'],C:[36,'Parafuso rosca máquina (dobradiças)'],D:[20,'Parafuso dos puxadores'],E:[2,'Parafuso da traseira da gaveta'],G:[6,'Parafuso de parede com arruela'],H:[44,'Cavilha de madeira'],I:[133,'Prego'],J:[2,'Pino do minifix'],EE:[52,'Parafuso da estrutura'],L:[36,'Porca'],N:[12,'Pino de prateleira'],DD:[2,'Tambor do minifix'],O:[100,'Tapa-furo adesivo'],P:[4,'Tapa-furo grande'],Q:[20,'Batente'],S:[13,'Chapinha'],T:[6,'Bucha de parede']};
+const HWUSE={"H": ["1", "6", "7", "8", "15", "21·2º"], "N": ["1", "6", "7"], "EE": ["2", "3", "4", "9", "10", "11", "12", "16", "17", "18", "19"], "AA": ["4", "12"], "X": ["5"], "I": ["5", "13", "20", "21·6º"], "CC": ["6", "7", "21·7º"], "A": ["6", "7", "13", "14", "21·7º", "22", "23", "29·1ª", "29·2ª"], "W": ["13"], "R": ["14"], "S": ["20"], "J": ["21·1º"], "Q": ["21·1º", "28"], "DD": ["21·4º"], "P": ["21·4º"], "E": ["21·5º"], "M": ["21·7º"], "BB": ["21·8º", "28"], "D": ["21·8º", "28"], "Y": ["22"], "Z": ["23"], "C": ["24", "25", "26", "27"], "L": ["24", "25", "26", "27"], "U": ["29·1ª", "29·2ª"], "T": ["29·2ª"], "G": ["29·2ª"], "V": ["29·2ª"], "B": ["29·2ª"], "O": ["30"]};
+const HWP={A:[12.4,6.4,2.8,'p','m'],B:[20.6,7,2.9,'p','m'],C:[22.8,7.4,4.2,'b','m'],D:[25.9,9.5,3,'b','m'],E:[36.7,7.5,2.9,'p','m'],G:[66.1,12.8,4.7,'p','m'],H:[31.2,6.4,6.4,'b','w'],I:[22.7,4.4,1.9,'p','m'],J:[35.5,6.7,4,'b','m'],EE:[47,7.6,3.4,'p','m'],
+  L:[7.5,7.5,7,'b','m',1],N:[11,6,5,'b','b',1],DD:[15,15,13,'b','m',1],O:[13,13,13,'b','w',1],P:[18,18,18,'b','w',1],Q:[10,10,10,'b','b',1],S:[20,14,14,'b','m',1],T:[40,8,7,'b','b',1]};
+let mode='pecas', hwLastT=0, hwRes=null; const HWK=3; // px por mm na folha retificada
+const curRef=()=>mode==='ferr'?'a4':$('refSel').value;
+const hwFull=document.createElement('canvas'), hwFctx=hwFull.getContext('2d',{willReadFrequently:true}); const hwWarp=document.createElement('canvas');
+function persp(m,x,y){ const w=m[6]*x+m[7]*y+m[8]; return [(m[0]*x+m[1]*y+m[2])/w,(m[3]*x+m[4]*y+m[5])/w]; }
+function hwColor(r,g,b){ const mx=Math.max(r,g,b), mn=Math.min(r,g,b), br=(r+g+b)/3, sat=mx?(mx-mn)/mx:0; let h=0; if(mx!==mn){ if(mx===r) h=((g-b)/(mx-mn))%6; else if(mx===g) h=(b-r)/(mx-mn)+2; else h=(r-g)/(mx-mn)+4; h*=60; if(h<0) h+=360; }
+  if(sat>.25&&h>15&&h<60&&br>90) return 'w'; if(br<70) return 'k'; return 'm'; } // w = madeira (cavilha), k = escuro, m = metal/plástico
+function hwClassify(it){
+  const out=Object.entries(HWP).map(([k,p])=>{ const [L,hd,sh,tip,col]=p; let d=((it.L-L)/Math.max(1.4,.05*L))**2+((it.head-hd)/Math.max(1.6,.15*hd))**2+((it.shank-sh)/Math.max(1,.2*sh))**2;
+    if(it.tip!==tip) d+=2.5; if((col==='w')!==(it.col==='w')) d+=5; if(col==='m'&&it.col==='k') d+=1; if(p[5]) d+=1.5; return {k,d}; });
+  const ws=out.map(o=>({k:o.k,w:Math.exp(-o.d/2)})); const sum=ws.reduce((a,o)=>a+o.w,0)||1; ws.forEach(o=>o.p=o.w/sum); ws.sort((a,b)=>b.p-a.p);
+  const fit=Math.exp(-Math.min(...out.map(o=>o.d))/2); return {list:ws.slice(0,3),fit};
+}
+function hwDetect(det){
+  if(!det||!det.rf) return null; const vw=det.vw, vh=det.vh; const sc=Math.min(1,1920/Math.max(vw,vh)); const FW=Math.round(vw*sc), FH=Math.round(vh*sc);
+  hwFull.width=FW; hwFull.height=FH; hwFctx.drawImage(video,0,0,FW,FH); const img=hwFctx.getImageData(0,0,FW,FH);
+  const k=FW/det.W; const q=orderQuad(det.rf.q).map(p=>[p[0]*k,p[1]*k]); const s=sides(q); const lf=(s[0]+s[2])>=(s[1]+s[3]);
+  const DW=Math.round((lf?297:210)*HWK), DH=Math.round((lf?210:297)*HWK);
+  const mats=[]; const keep=m=>{ mats.push(m); return m; };
+  try{
+    const src=keep(cv.matFromImageData(img)); const sp=keep(cv.matFromArray(4,1,cv.CV_32FC2,q.flat())), dp=keep(cv.matFromArray(4,1,cv.CV_32FC2,[0,0,DW,0,DW,DH,0,DH]));
+    const M=keep(cv.getPerspectiveTransform(sp,dp)), Mi=keep(cv.getPerspectiveTransform(dp,sp)); const mi=Array.from(Mi.data64F);
+    const warp=keep(new cv.Mat()); cv.warpPerspective(src,warp,M,new cv.Size(DW,DH),cv.INTER_LINEAR,cv.BORDER_REPLICATE,new cv.Scalar());
+    const gray=keep(new cv.Mat()); cv.cvtColor(warp,gray,cv.COLOR_RGBA2GRAY);
+    // fundo = papel: máximo local (apaga objetos escuros) suavizado
+    const sm=keep(new cv.Mat()), bg=keep(new cv.Mat()); cv.resize(gray,sm,new cv.Size(DW>>2,DH>>2),0,0,cv.INTER_AREA);
+    const kr=keep(cv.getStructuringElement(cv.MORPH_RECT,new cv.Size(13,13))); cv.dilate(sm,sm,kr); cv.blur(sm,sm,new cv.Size(9,9)); cv.resize(sm,bg,new cv.Size(DW,DH),0,0,cv.INTER_LINEAR);
+    const diff=keep(new cv.Mat()); cv.subtract(bg,gray,diff);
+    const ed=keep(new cv.Mat()); cv.Canny(gray,ed,40,90); const k3s=keep(cv.Mat.ones(3,3,cv.CV_8U)); cv.dilate(ed,ed,k3s);
+    const rgb=keep(new cv.Mat()); cv.cvtColor(warp,rgb,cv.COLOR_RGBA2RGB); const hsv=keep(new cv.Mat()); cv.cvtColor(rgb,hsv,cv.COLOR_RGB2HSV); const chs=new cv.MatVector(); cv.split(hsv,chs); const sat=keep(chs.get(1)); chs.delete();
+    const m1=keep(new cv.Mat()), m2=keep(new cv.Mat()), mask=keep(new cv.Mat()); cv.threshold(diff,m1,22,255,cv.THRESH_BINARY); cv.threshold(sat,m2,60,255,cv.THRESH_BINARY); cv.bitwise_or(m1,m2,mask); cv.bitwise_or(mask,ed,mask);
+    const mg=Math.round(7*HWK); cv.rectangle(mask,new cv.Point(0,0),new cv.Point(DW-1,DH-1),new cv.Scalar(0),mg*2);
+    const k5=keep(cv.getStructuringElement(cv.MORPH_ELLIPSE,new cv.Size(5,5))), k3=keep(cv.getStructuringElement(cv.MORPH_ELLIPSE,new cv.Size(3,3)));
+    cv.morphologyEx(mask,mask,cv.MORPH_CLOSE,k5);
+    // preenche o interior (o brilho do metal some na diferença)
+    const c0=new cv.MatVector(), h0=keep(new cv.Mat()); cv.findContours(mask,c0,h0,cv.RETR_EXTERNAL,cv.CHAIN_APPROX_SIMPLE); mask.setTo(new cv.Scalar(0)); cv.drawContours(mask,c0,-1,new cv.Scalar(255),-1); c0.delete();
+    cv.morphologyEx(mask,mask,cv.MORPH_OPEN,k3); cv.erode(mask,mask,k3s);
+    const cnts=new cv.MatVector(), hier=keep(new cv.Mat()); cv.findContours(mask,cnts,hier,cv.RETR_EXTERNAL,cv.CHAIN_APPROX_NONE);
+    const W=DW, md=mask.data, wd=warp.data; const items=[];
+    for(let i=0;i<cnts.size();i++){ const c=cnts.get(i); const area=cv.contourArea(c); const br=cv.boundingRect(c); c.delete();
+      if(area<HWK*HWK*12||br.width>DW*.6||br.height>DH*.6) continue;
+      // pixels do blob (dentro do retângulo, na máscara)
+      const px=[]; let r=0,g=0,b=0; for(let y=br.y;y<br.y+br.height;y++) for(let x=br.x;x<br.x+br.width;x++){ if(md[y*W+x]){ px.push(x,y); const o=(y*W+x)*4; r+=wd[o]; g+=wd[o+1]; b+=wd[o+2]; } }
+      const n=px.length/2; if(n<20) continue; let cx=0,cy=0; for(let j=0;j<px.length;j+=2){ cx+=px[j]; cy+=px[j+1]; } cx/=n; cy/=n;
+      let sxx=0,sxy=0,syy=0; for(let j=0;j<px.length;j+=2){ const u=px[j]-cx,v=px[j+1]-cy; sxx+=u*u; sxy+=u*v; syy+=v*v; } const ang=.5*Math.atan2(2*sxy,sxx-syy), ca=Math.cos(ang), sa=Math.sin(ang);
+      let umin=1e9,umax=-1e9; for(let j=0;j<px.length;j+=2){ const u=(px[j]-cx)*ca+(px[j+1]-cy)*sa; if(u<umin) umin=u; if(u>umax) umax=u; }
+      const nb=Math.max(4,Math.round(umax-umin)+1); const vmin=new Float32Array(nb).fill(1e9), vmax=new Float32Array(nb).fill(-1e9);
+      let wmin=1e9,wmax=-1e9; for(let j=0;j<px.length;j+=2){ const dx=px[j]-cx, dy=px[j+1]-cy; const u=dx*ca+dy*sa, v=-dx*sa+dy*ca; const bi=Math.min(nb-1,Math.max(0,Math.round(u-umin))); if(v<vmin[bi]) vmin[bi]=v; if(v>vmax[bi]) vmax[bi]=v; if(v<wmin) wmin=v; if(v>wmax) wmax=v; }
+      const wid=Array.from(vmin,(m,j)=>vmax[j]>=m?(vmax[j]-m+1)/HWK:0);
+      const L=(umax-umin+1)/HWK, e=Math.max(1,Math.round(nb*.15)); const avg=a=>a.reduce((s,x)=>s+x,0)/Math.max(1,a.length);
+      const a1=avg(wid.slice(0,e)), a2=avg(wid.slice(-e)); const headFirst=a1>=a2; const hw=headFirst?wid:[...wid].reverse();
+      const head=Math.max(...hw.slice(0,e)); const mid=hw.slice(Math.round(nb*.3),Math.round(nb*.7)).filter(x=>x>0).sort((x,y)=>x-y); const shank=mid.length?mid[mid.length>>1]:head;
+      let tp=0; while(tp<nb&&hw[nb-1-tp]<.8*shank) tp++; const tip=tp/HWK>=1?'p':'b'; // ponta: afinamento de 1 mm ou mais
+      const BIAS=.5; // a borda (sombra/desfoque) engorda a largura em ~0,5 mm
+      const col=hwColor(r/n,g/n,b/n); const it={L,head:Math.max(.5,head-BIAS),shank:Math.max(.5,shank-BIAS),tip,col,W:(wmax-wmin+1)/HWK};
+      it.cls=hwClassify(it);
+      // retângulo orientado → tela
+      const corners=[[umin,wmin],[umax,wmin],[umax,wmax],[umin,wmax]].map(([u,v])=>[cx+u*ca-v*sa,cy+u*sa+v*ca]);
+      it.warpPoly=corners; it.full=corners.map(p=>persp(mi,p[0],p[1])); it.cx=cx; it.cy=cy;
+      items.push(it); }
+    cnts.delete();
+    items.sort((a,b)=>a.cy-b.cy||a.cx-b.cx);
+    cv.imshow(hwWarp,warp);
+    return {items,FW,FH,DW,DH};
+  } finally { mats.forEach(m=>{ try{ m.delete(); }catch(e){} }); }
+}
+function hwToScreen(det,p,F){ const k=det.W/F.FW; return toScreen(det,[p[0]*k,p[1]*k]); }
+function drawOverlayHw(det,dpr){
+  const g=ov.getContext('2d'); g.clearRect(0,0,ov.width,ov.height); if(!det) return;
+  if(det.rf){ const P=det.rf.q.map(p=>toScreen(det,p,dpr)); g.beginPath(); P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.closePath(); g.lineWidth=3*dpr; g.strokeStyle=phase==='piece'?'#1d7a4a':'#1f5fd6'; g.stroke(); }
+  if(phase!=='piece'||!hwRes) return;
+  const boxes=[]; const lh=24*dpr; const hit=(x,y,w)=>boxes.some(b=>x<b[0]+b[2]&&x+w>b[0]&&y<b[1]+lh&&y+lh>b[1]);
+  const shapes=hwRes.items.map(it=>it.full.map(p=>hwToScreen(det,p,hwRes)));
+  shapes.forEach(P=>{ g.beginPath(); P.forEach((p,j)=>j?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.closePath(); g.lineWidth=2.5*dpr; g.strokeStyle='#ff8a00'; g.stroke(); });
+  g.font=`800 ${14*dpr}px -apple-system,Segoe UI,Roboto,sans-serif`;
+  hwRes.items.forEach((it,i)=>{ const P=shapes[i], top=it.cls.list[0];
+    const cx=P.reduce((a,p)=>a+p[0]/4,0), y0=Math.min(...P.map(p=>p[1])), y1=Math.max(...P.map(p=>p[1]));
+    const txt=`${top.k} · ${it.L.toFixed(0)} mm`; const w=g.measureText(txt).width+12*dpr; let x=Math.max(2,Math.min(ov.width-w-2,cx-w/2));
+    // acima, abaixo, e depois subindo/descendo até achar espaço livre
+    const tries=[y0-lh-4*dpr,y1+4*dpr]; for(let k=1;k<6;k++) tries.push(y0-lh-4*dpr-k*(lh+3*dpr),y1+4*dpr+k*(lh+3*dpr));
+    let y=tries.find(t=>t>=0&&t+lh<=ov.height&&!hit(x,t,w)); if(y===undefined) y=tries[0]; boxes.push([x,y,w]);
+    g.fillStyle=it.cls.fit<.05?'#555e':'#e2231aee'; g.beginPath(); g.roundRect?g.roundRect(x,y,w,lh,7*dpr):g.rect(x,y,w,lh); g.fill(); g.fillStyle='#fff'; g.textAlign='center'; g.fillText(txt,x+w/2,y+17*dpr); g.textAlign='start'; });
+}
+let lastHwSheet='';
+function updateSheetHw(det){
+  if(phase==='ref'){ $('status').textContent=det&&det.rf?'Achei a folha! Segure firme…':''; if(lastHwSheet!=='ref'){ lastHwSheet='ref'; $('bestNum').textContent='1'; $('bestTxt').innerHTML='Primeiro, a escala<small>Coloque a folha A4 branca no chão e enquadre-a inteira.</small>'; $('alts').innerHTML=''; } return; }
+  const items=hwRes?hwRes.items:[]; $('status').textContent=!det||!det.rf?'Mantenha a folha A4 inteira na imagem.':items.length?'':'Ponha as ferragens soltas sobre a folha, separadas, com o celular paralelo a ela.';
+  const key=items.map(it=>it.cls.list[0].k+Math.round(it.L)).join(','); if(key===lastHwSheet) return; lastHwSheet=key;
+  if(!items.length){ $('bestNum').textContent='0'; $('bestTxt').innerHTML='Nenhuma ferragem na folha<small>Até umas 10 peças de uma vez, sem encostar umas nas outras.</small>'; $('alts').innerHTML=''; return; }
+  const cnt={}; items.forEach(it=>{ const k=it.cls.list[0].k; cnt[k]=(cnt[k]||0)+1; });
+  $('bestNum').textContent=items.length; $('bestTxt').innerHTML=(items.length>1?items.length+' ferragens na folha':'1 ferragem na folha')+`<small>${esc(Object.entries(cnt).map(([k,n])=>k+(n>1?' ×'+n:'')).join(' · '))}</small>`;
+  $('alts').innerHTML=Object.keys(cnt).map(k=>`<span><b>${esc(k)}</b>${cnt[k]>1?' ×'+cnt[k]:''} · ${esc(HWINFO[k][1])}</span>`).join('');
+}
+function freezeHw(){
+  if(!hwRes||!hwRes.items) return; stopCam(); $('cam').style.display='none'; $('hfz').style.display='flex'; $('hfzBody').scrollTop=0;
+  const c=$('hcv'), g=c.getContext('2d'); c.width=hwWarp.width; c.height=hwWarp.height; g.drawImage(hwWarp,0,0);
+  const r=Math.max(14,Math.round(c.width/38));
+  hwRes.items.forEach((it,i)=>{ g.beginPath(); it.warpPoly.forEach((p,j)=>j?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.closePath(); g.lineWidth=Math.max(3,c.width/260); g.strokeStyle='#ff8a00'; g.stroke();
+    // número ao lado da ferragem, sem cobri-la
+    const lx=Math.min(c.width-r-2,Math.max(r+2,it.cx)), ly=Math.max(r+2,Math.min(...it.warpPoly.map(p=>p[1]))-r-4);
+    g.fillStyle='#e2231a'; g.beginPath(); g.arc(lx,ly,r,0,7); g.fill(); g.fillStyle='#fff'; g.font=`800 ${Math.round(r*1.15)}px sans-serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillText(String(i+1),lx,ly+1); });
+  $('hres').innerHTML=hwRes.items.map((it,i)=>{ const top=it.cls.list[0], p=HWP[top.k], inf=HWINFO[top.k];
+    const alt=it.cls.list.slice(1).filter(x=>x.p>.04).map(x=>`${x.k} (${Math.round(x.p*100)}%)`).join(', ');
+    const conf=it.cls.fit>=.4&&top.p>=.6?['ok','medida confere']:it.cls.fit>=.1?['mid','provável']:['low','incerta'];
+    const med=top.k==='H'?`${it.L.toFixed(1)} mm de comprimento, ${it.shank.toFixed(1)} mm de diâmetro`:`${it.L.toFixed(1)} mm de comprimento, cabeça ${it.head.toFixed(1)} mm, corpo ${it.shank.toFixed(1)} mm${it.tip==='p'?', com ponta':', sem ponta'}`;
+    return `<div class="hres${conf[0]==='ok'?' top':''}"><span class="hnum">${i+1}</span><div><b>${esc(top.k)} · ${esc(inf[1])}</b> <span class="conf ${conf[0]}">${conf[1]}</span>
+      <small>Medido: ${med}.</small>
+      <small>Esperado: ${p[5]?'≈':''}${p[0]} mm${p[3]==='p'?', com ponta':''} · ${inf[0]} no kit · passos ${esc((HWUSE[top.k]||[]).join(', '))}</small>
+      ${it.cls.fit<.05?'<small class="warn">Não bate bem com nenhuma ferragem: confira se está inteira na folha e sem sombra.</small>':''}
+      ${alt?`<small>Outras possibilidades: ${esc(alt)}</small>`:''}</div></div>`; }).join('')||'<p class="note">Nenhuma ferragem detectada.</p>';
+}
+function setMode(m){ mode=m; $('alts').classList.toggle('row',m==='ferr'); $('mPecas').setAttribute('aria-pressed',String(m==='pecas')); $('mFerr').setAttribute('aria-pressed',String(m==='ferr')); $('refSel').style.display=m==='ferr'?'none':''; $('manBtn').style.display=m==='ferr'?'none':''; $('freezeBtn').textContent=m==='ferr'?'Congelar e conferir':'Congelar e ver 3D'; hwRes=null; lastHwSheet=''; lastSheet=''; setPhase('ref'); const g=ov.getContext('2d'); g.clearRect(0,0,ov.width,ov.height); }
+$('mPecas').onclick=()=>setMode('pecas'); $('mFerr').onclick=()=>setMode('ferr');
+$('hBack').onclick=()=>{ $('hfz').style.display='none'; $('cam').style.display='block'; running=true; lastHwSheet=''; requestAnimationFrame(loop); };
+
 /* ================= CONGELAR E CONFERIR ================= */
 let fz={base:null,pts:{pc:[],rf:[]},mode:'pc',ref:'a4'};
 function freeze(manual){
@@ -426,7 +593,7 @@ function freeze(manual){
   stopCam(); $('cam').style.display='none'; $('frz').style.display='flex'; $('frzBody').scrollTop=0;
   drawF(); renderRes();
 }
-$('freezeBtn').onclick=()=>freeze(false); $('manBtn').onclick=()=>freeze(true); $('backBtn').onclick=resumeCam;
+$('freezeBtn').onclick=()=>{ if(mode==='ferr') freezeHw(); else freeze(false); }; $('manBtn').onclick=()=>freeze(true); $('backBtn').onclick=resumeCam;
 function drawF(){
   const cv2=$('fcv'), g=cv2.getContext('2d'); cv2.width=fz.base.width; cv2.height=fz.base.height; g.drawImage(fz.base,0,0);
   const u=Math.max(cv2.width,cv2.height)/220;
