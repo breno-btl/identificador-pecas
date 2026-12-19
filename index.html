@@ -40,7 +40,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 #top{position:absolute;left:0;right:0;top:0;padding:max(10px,env(safe-area-inset-top)) 12px 10px;display:flex;gap:8px;align-items:center;background:linear-gradient(#000a,#0000);color:#fff}
 #top b{font-size:16px;font-weight:800}
 #top select{margin-left:auto;font-size:15px;min-height:38px;border-radius:10px;border:0;padding:0 8px;background:#fffffff2;color:#111}
-#status{position:absolute;left:12px;right:12px;top:calc(max(10px,env(safe-area-inset-top)) + 50px);color:#fff;font-size:14px;text-shadow:0 1px 3px #000;text-align:center}
+#phase{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 52px);display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);background:#111e;color:#fff;border-radius:999px;padding:7px 14px 7px 7px;font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#phase b{display:grid;place-items:center;min-width:26px;height:26px;border-radius:50%;background:#fff;color:#111;font-size:14px}
+#phase.ok{background:#1d7a4aee}
+#phase.ok b{background:#fff;color:#1d7a4a}
+#phase.warn{background:#b45309ee}
+#recal{position:absolute;right:12px;top:calc(max(10px,env(safe-area-inset-top)) + 96px);min-height:36px;border-radius:999px;border:0;background:#fffffff0;color:#111;font-weight:700;font-size:13.5px;padding:0 12px;display:none}
+#status{position:absolute;left:12px;right:12px;top:calc(max(10px,env(safe-area-inset-top)) + 140px);color:#fff;font-size:14px;text-shadow:0 1px 3px #000;text-align:center}
 #sheet{position:absolute;left:0;right:0;bottom:0;background:#fffffff5;border-radius:18px 18px 0 0;padding:12px 14px max(12px,env(safe-area-inset-bottom));box-shadow:0 -4px 20px #0004}
 #best{display:flex;align-items:center;gap:10px;min-height:52px}
 #best .t{font-weight:800;font-size:19px;line-height:1.15}
@@ -105,8 +111,8 @@ a.guide{display:inline-flex;align-items:center;min-height:40px;color:var(--red);
   <p>Aponte a câmera para uma peça da cozinha G20170EM e veja, ao vivo, qual é ela pela medida.</p>
   <ol>
     <li>Deite a peça num piso liso que contraste com ela.</li>
-    <li>Ponha uma folha A4 no chão, encostada na peça.</li>
-    <li>Enquadre a peça inteira e a folha, de cima.</li>
+    <li>Ponha uma folha A4 (ou um cartão de banco) no chão, encostada na peça.</li>
+    <li>Primeiro enquadre a folha: quando aparecer "Escala referenciada", afaste até caber a peça inteira, sem tirar a folha da imagem.</li>
   </ol>
   <div class="bar"><i id="loadBar"></i></div>
   <div id="loadTxt">Carregando o detector…</div>
@@ -124,6 +130,8 @@ a.guide{display:inline-flex;align-items:center;min-height:40px;color:var(--red);
       <option value="none">Sem referência</option>
     </select>
   </div>
+  <div id="phase" aria-live="polite"><b>1</b><span id="phaseTxt">Mostre a folha A4 inteira</span></div>
+  <button id="recal" type="button">Refazer escala</button>
   <div id="status" aria-live="polite"></div>
   <div id="sheet">
     <div id="best"><span class="num" id="bestNum">?</span><div class="t" id="bestTxt">Procurando a peça…<small id="bestSub">Enquadre a peça e a folha A4</small></div></div>
@@ -265,11 +273,11 @@ $('startBtn').onclick=async()=>{
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
   }catch(e){ $('loadTxt').textContent='Sem acesso à câmera. Permita o uso da câmera para este site nas configurações do navegador e tente de novo.'; return; }
   video.srcObject=stream; await video.play().catch(()=>{});
-  $('start').style.display='none'; $('cam').style.display='block'; running=true; requestAnimationFrame(loop);
+  $('start').style.display='none'; $('cam').style.display='block'; setPhase('ref'); running=true; requestAnimationFrame(loop);
 };
 function stopCam(){ running=false; }
-function resumeCam(){ $('frz').style.display='none'; $('cam').style.display='block'; running=true; hist=[]; requestAnimationFrame(loop); }
-$('refSel').onchange=()=>{ hist=[]; };
+function resumeCam(){ $('frz').style.display='none'; $('cam').style.display='block'; running=true; hist=[]; lastSheet=''; requestAnimationFrame(loop); }
+$('refSel').onchange=()=>setPhase('ref');
 
 function quadInfo(img,W,H,q){ // cor média dentro do quadrilátero
   let r=0,g=0,b=0,n=0; for(let i=1;i<8;i++) for(let j=1;j<8;j++){ const u=i/8,v=j/8;
@@ -319,12 +327,35 @@ function detect(){
   const refKey=$('refSel').value; let rf=null;
   if(REF[refKey]){ const tr=Math.max(...REF[refKey])/Math.min(...REF[refKey]);
     uq.filter(Q=>Q.ratio>tr*.72&&Q.ratio<tr*1.35&&Q.white>110).forEach(Q=>{ if(!rf||Q.white>rf.white) rf=Q; }); }
-  let pc=null; uq.forEach(Q=>{ if(Q===rf) return; if(rf&&Q.q.every(p=>inside(p,rf.q))) return; if(!pc||Q.area>pc.area) pc=Q; });
   const gl=lum(id.data,W,H);
-  if(pc) pc={...pc,q:refineQuad(gl,W,H,pc.q,5)}; if(rf) rf={...rf,q:refineQuad(gl,W,H,rf.q,5)};
-  return {W,H,vw,vh,pc,rf,all:uq};
+  const cand=uq.filter(Q=>Q!==rf&&!(rf&&Q.q.every(p=>inside(p,rf.q))));
+  if(rf) rf={...rf,q:refineQuad(gl,W,H,rf.q,5)};
+  return {W,H,vw,vh,rf,cand,gl,pc:null};
+}
+// com a escala travada, cada contorno candidato vira uma medida em mm: fica o que mais se parece com alguma peça
+function choosePiece(det,refKey){
+  if(!det) return null; const {W,H,gl}=det;
+  if(det.rf&&REF[refKey]){ let best=null;
+    det.cand.forEach(Q=>{ const m=measureQuads(Q.q,det.rf.q,refKey); if(!m||m.kind!=='abs'||m.a<30||m.b>2100) return;
+      const top=rank(m,'foto')[0]; const sc=top?top.s:0; if(!best||sc>best.sc+1e-4||(Math.abs(sc-best.sc)<=1e-4&&Q.area>best.Q.area)) best={Q,sc}; });
+    if(best) return {...best.Q,q:refineQuad(gl,W,H,best.Q.q,5),match:best.sc};
+    return null; }
+  let pc=null; det.cand.forEach(Q=>{ if(!pc||Q.area>pc.area) pc=Q; });
+  return pc?{...pc,q:refineQuad(gl,W,H,pc.q,5)}:null;
 }
 function median(a){ const s=[...a].sort((x,y)=>x-y); return s[s.length>>1]; }
+// etapas: 'ref' = procurando a referência; 'piece' = escala travada, procurando a peça
+let phase='ref', refHits=0, lastRefT=0, refLost=false;
+const REFNAME={a4:'folha A4',cartao:'cartão'};
+function setPhase(p){ phase=p; refHits=0; hist=[]; lastSheet=''; refLost=false; phaseUI(); }
+function phaseUI(){
+  const k=$('refSel').value, el=$('phase'); el.className='';
+  if(!REF[k]){ el.innerHTML='<b>!</b><span>Sem referência: só a proporção da peça</span>'; el.className='warn'; $('recal').style.display='none'; return; }
+  if(phase==='ref'){ el.innerHTML=`<b>1</b><span>Mostre a ${REFNAME[k]} inteira${refHits?' · '+'●'.repeat(Math.min(refHits,5)):''}</span>`; $('recal').style.display='none'; }
+  else if(refLost){ el.className='warn'; el.innerHTML=`<b>!</b><span>Mantenha a ${REFNAME[k]} na imagem</span>`; $('recal').style.display='block'; }
+  else { el.className='ok'; el.innerHTML=`<b>✓</b><span>Escala referenciada · ${REFNAME[k]}</span>`; $('recal').style.display='block'; }
+}
+$('recal').onclick=()=>setPhase('ref');
 function loop(t){
   if(!running) return; requestAnimationFrame(loop);
   const cw=ov.clientWidth, ch=ov.clientHeight, dpr=Math.min(devicePixelRatio||1,2);
@@ -332,6 +363,14 @@ function loop(t){
   if(!cvReady||t-lastT<110) return; lastT=t;
   try{ det=detect(); }catch(e){ det=null; }
   const refKey=$('refSel').value;
+  if(REF[refKey]&&phase==='ref'){
+    if(det&&det.rf){ refHits++; lastRefT=t; } else refHits=Math.max(0,refHits-1);
+    if(refHits>=5){ setPhase('piece'); lastRefT=t; if(navigator.vibrate) try{ navigator.vibrate(80); }catch(e){} }
+    else phaseUI();
+    drawOverlay(det,null,dpr); updateSheet(det,null,refKey); return;
+  }
+  if(REF[refKey]){ if(det&&det.rf){ lastRefT=t; if(refLost){ refLost=false; phaseUI(); } } else if(t-lastRefT>1500&&!refLost){ refLost=true; phaseUI(); } }
+  if(det) det.pc=choosePiece(det,refKey);
   let m=null;
   if(det&&det.pc){ m=measureQuads(det.pc.q,det.rf&&det.rf.q,refKey); if(m){ hist.push(m); if(hist.length>7) hist.shift(); } }
   else if(hist.length) hist.shift();
@@ -345,7 +384,10 @@ function toScreen(det,p,dpr){ const cw=ov.width, ch=ov.height; const sx=det.vw/d
 function drawOverlay(det,sm,dpr){
   const g=ov.getContext('2d'); g.clearRect(0,0,ov.width,ov.height); if(!det) return;
   const poly=(q,col,w,fill)=>{ const P=q.map(p=>toScreen(det,p,dpr)); g.beginPath(); P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.closePath(); if(fill){ g.fillStyle=fill; g.fill(); } g.lineWidth=w*dpr; g.strokeStyle=col; g.stroke(); return P; };
-  if(det.rf) poly(det.rf.q,'#1f5fd6',3,'#1f5fd633');
+  if(det.rf){ const P=poly(det.rf.q,'#1f5fd6',3,'#1f5fd633'); const k=$('refSel').value; const lab=(phase==='piece'?'✓ ':'')+(k==='a4'?'A4':'Cartão');
+    const cx=P.reduce((a,p)=>a+p[0]/4,0), cy=P.reduce((a,p)=>a+p[1]/4,0); g.font=`800 ${15*dpr}px -apple-system,Segoe UI,Roboto,sans-serif`; const w=g.measureText(lab).width+16*dpr;
+    g.fillStyle=phase==='piece'?'#1d7a4aee':'#1f5fd6ee'; g.beginPath(); g.roundRect?g.roundRect(cx-w/2,cy-14*dpr,w,28*dpr,8*dpr):g.rect(cx-w/2,cy-14*dpr,w,28*dpr); g.fill(); g.fillStyle='#fff'; g.textAlign='center'; g.fillText(lab,cx,cy+5*dpr); g.textAlign='start'; }
+  if(phase==='ref'&&REF[$('refSel').value]) return;
   if(det.pc){ const P=poly(det.pc.q,'#e2231a',4,'#e2231a22');
     const best=sm&&rank(sm,'foto')[0];
     const cx=P.reduce((a,p)=>a+p[0]/4,0), cy=P.reduce((a,p)=>a+p[1]/4,0);
@@ -358,9 +400,11 @@ function drawOverlay(det,sm,dpr){
 }
 let lastSheet='';
 function updateSheet(det,sm,refKey){
+  if(REF[refKey]&&phase==='ref'){ $('status').textContent=det&&det.rf?'Achei! Segure firme…':''; if(lastSheet!=='ref'){ lastSheet='ref'; $('bestNum').textContent='1'; $('bestTxt').innerHTML='Primeiro, a escala<small>'+esc(refKey==='a4'?'Coloque a folha A4 no chão, sem dobras, e enquadre-a inteira.':'Coloque o cartão no chão e enquadre-o inteiro, bem de perto.')+'</small>'; $('alts').innerHTML=''; } return; }
   let st='';
   if(!det||!det.pc) st='Procurando o contorno da peça… aproxime ou afaste o celular.';
   else if(REF[refKey]&&!det.rf) st=refKey==='a4'?'Não achei a folha A4: deixe-a inteira na imagem, sem sombra.':'Não achei o cartão: deixe-o inteiro na imagem.';
+  else if(det.pc.match!==undefined&&det.pc.match<.05) st='A medida não bate com nenhuma peça: enquadre a peça inteira e veja se a folha está plana.';
   else if(!sm) st='Segure firme um instante…';
   $('status').textContent=st;
   const list=sm?rank(sm,'foto'):[]; const key=list.slice(0,3).map(x=>x.n).join(',')+'|'+(sm?(sm.kind==='abs'?Math.round(sm.a/5)+'x'+Math.round(sm.b/5):sm.r.toFixed(1)):'');
